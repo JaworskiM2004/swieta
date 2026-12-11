@@ -36,10 +36,12 @@ function home() {
     <input class="field rise" id="name" maxlength="24" placeholder="${L('Twoje imię', 'Your name')}" value="${esc(me?.name || localStorage.getItem('swieta.name') || '')}" autocomplete="off">
     <div class="card col dd-box rise" style="animation-delay:.08s">
       <b>${L('Dołącz do gry', 'Join a game')}</b>
+      <small class="dim">${L('Kod (4 litery) ma osoba, która stworzyła pokój – albo otwórz link od niej.', 'The 4-letter code is shown to whoever created the room – or open the link they send.')}</small>
       <div class="row"><input class="field code" id="code" maxlength="4" placeholder="${L('KOD', 'CODE')}" value="${esc(code0)}" autocomplete="off" autocapitalize="characters"><button class="btn" id="join">${L('Dołącz', 'Join')}</button></div>
     </div>
     <div class="card col dd-box rise" style="animation-delay:.16s">
       <b>${L('Nowa gra', 'New game')}</b>
+      <small class="dim">${L('Dostaniesz kod do pokazania reszcie.', 'You get a code to show the others.')}</small>
       <div class="seg"><button data-m="rotate" class="on">${icon('people', 18)}<span>${L('Drużyna', 'Team')}<small>${L('opisujecie na zmianę', 'take turns describing')}</small></span></button><button data-m="fixed">${icon('mask', 18)}<span>${L('Cała sala', 'Whole room')}<small>${L('opisuje prowadzący', 'the host describes')}</small></span></button></div>
       <button class="btn ghost wide" id="create">${L('Stwórz pokój', 'Create a room')}</button>
     </div>
