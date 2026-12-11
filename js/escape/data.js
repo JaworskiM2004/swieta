@@ -11,10 +11,14 @@ export const STORY = {
     pl: 'Wigilia, Toruń. Sanie Świętego Mikołaja lądują awaryjnie na Starówce — ich nawigacja wciąż liczy trasę tak, jakby Ziemia stała w miejscu. Pomóc może tylko drugi Mikołaj: Kopernik. Ale astronom nie wierzy w latające renifery i stawia warunek — trzy próby, zanim wybije północ.',
     en: 'Christmas Eve in Toruń. Santa\'s sleigh crash-lands in the Old Town — its navigation still thinks the Earth stands still. Only the other Nicholas can help: Copernicus. But the astronomer doesn\'t believe in flying reindeer, so he sets three trials. Beat them before midnight.',
   },
-  rules: [
-    { icon: 'people', pl: 'Telefon ma tylko lider. Czyta i opisuje, reszta szuka i liczy.', en: 'Only the leader holds the phone: they read and describe, the team searches and solves.' },
-    { icon: 'door', pl: 'Trzy pokoje, w każdym 4 zagadki w dowolnej kolejności. Każda daje cyfrę do drzwi.', en: 'Three rooms with 4 puzzles each, in any order. Each one gives a digit for the door.' },
-    { icon: 'bulbHint', pl: 'Podpowiedź: +1 min. Pominięcie zagadki: +3 min.', en: 'Hint: +1 min. Skipping a puzzle: +3 min.' },
+  // Instrukcja przed startem (zegar rusza dopiero po niej).
+  howto: [
+    { icon: 'people', pl: 'Grę na telefonie prowadzi lider. Czyta zagadki na głos, a reszta drużyny szuka odpowiedzi na swoich telefonach.', en: 'The leader runs the game on their phone and reads the puzzles out loud. The rest of the team looks for answers on their own phones.' },
+    { icon: 'camera', pl: 'Zagadka ze zdjęciem: nie pokazuj ekranu! Lider opisuje zdjęcie słowami, a drużyna musi odgadnąć, co to za miejsce.', en: 'Photo puzzle: don\'t show the screen! The leader describes the photo in words and the team has to work out the place.' },
+    { icon: 'pass', pl: 'Przy pozostałych zagadkach telefon może przejść do kogoś innego, a lider może sam szukać.', en: 'For all other puzzles the phone can be passed to someone else, so the leader can search too.' },
+    { icon: 'cookie', pl: 'Zręcznościówka: czasem pole odpowiedzi jest zamknięte. Osoba z telefonem łapie pierniki, a reszta w tym czasie szuka.', en: 'Skill game: sometimes the answer box is locked. Whoever holds the phone catches gingerbread while the others search.' },
+    { icon: 'lock', pl: 'Każda zagadka daje cyfrę. 4 cyfry otwierają drzwi do kolejnego pokoju. Kolejność cyfr wyznaczają symbole na drzwiach.', en: 'Each puzzle gives a digit. 4 digits open the door to the next room. The symbols on the door set the order.' },
+    { icon: 'hourglass', pl: 'Liczy się czas. Podpowiedź to +1 min, pominięcie zagadki +3 min. Wygrywa najszybsza drużyna.', en: 'Time counts. A hint costs +1 min, skipping a puzzle +3 min. The fastest team wins.' },
   ],
   finale: {
     pl: 'Renifery najedzone, mapa nieba poprawiona, światła płoną. Sanie wzbijają się nad toruńską Starówką, a Kopernik patrzy z wieży i kiwa głową: „Ziemia się kręci, sanie latają. Wszystko się zgadza”.',
@@ -51,7 +55,7 @@ export const ROOMS = [
       pl: 'Ostatnia próba. Trzeba zaprząc renifery, nastroić pozytywkę i odpalić światła sań. Do północy zostało niewiele czasu.',
       en: 'The final trial: harness the reindeer, tune the music box and light up the sleigh. Midnight is close.',
     },
-    door: ['lights', 'melody', 'kevin', 'harness'],
+    door: ['lights', 'melody', 'tower', 'harness'],
   },
 ];
 
@@ -67,7 +71,7 @@ export const PUZZLES = [
     ans: ['b41d82d7d6992abe36f65b11'], sol: 'MTIzMw==',
   },
   {
-    id: 'days', room: 0, icon: 'gift', digit: 7, type: 'text',
+    id: 'days', room: 0, icon: 'gift', digit: 7, type: 'text', game: 'cookies',
     title: { pl: 'Dwanaście dni', en: 'Twelve days' },
     text: {
       pl: 'W angielskiej kolędzie „The Twelve Days of Christmas” ukochany przez 12 dni daje prezenty. Pierwszego dnia 1 (kuropatwę na gruszy). Drugiego 2 turkawki i znów kuropatwę. Trzeciego 3 kury, 2 turkawki i kuropatwę… Każdego dnia wszystkie wcześniejsze prezenty przychodzą od nowa.\n\nIle prezentów dostanie łącznie przez 12 dni?',
@@ -78,16 +82,18 @@ export const PUZZLES = [
     ans: ['c4aa90e15999c5760d71c0bc'], sol: 'MzY0',
   },
   {
-    id: 'frogs', room: 0, icon: 'frog', digit: 1, type: 'text',
-    title: { pl: 'Legenda flisaka', en: 'The raftsman\'s legend' },
+    id: 'frogs', room: 0, icon: 'frog', digit: 1, type: 'photo', game: 'cookies',
+    title: { pl: 'Muzyk z fontanny', en: 'The fountain musician' },
+    photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Toru%C5%84_-_Pomnik_Flisaka_Iwo_01.jpg/960px-Toru%C5%84_-_Pomnik_Flisaka_Iwo_01.jpg',
+    credit: 'Fot. Lestat (Jan Mehlich), CC BY-SA 2.5, Wikimedia Commons',
     text: {
-      pl: 'Przy toruńskim ratuszu stoi fontanna z flisakiem grającym na skrzypcach. Według legendy jego muzyka wyprowadziła z miasta plagę, która nękała mieszczan.\n\nJakie zwierzęta wyprowadził flisak?',
-      en: 'Next to Toruń\'s town hall stands a fountain with a raftsman playing the violin. Legend says his music led a plague out of the town.\n\nWhat animals did the raftsman lead away?',
+      pl: 'Lider opisuje drużynie, co widzi na zdjęciu. Drużyna szuka, co to za pomnik w Toruniu.\n\nKim z zawodu był ten muzyk? (jedno słowo)',
+      en: 'The leader describes the photo to the team. The team works out which Toruń monument it is.\n\nWhat was this musician\'s trade? (one word)',
     },
     input: 'text',
-    hint: { pl: 'Popatrzcie na zdjęcia fontanny: kto siedzi u stóp flisaka?', en: 'Look at photos of the fountain: who is sitting at the raftsman\'s feet?' },
-    ans: ['c617dc2671db8f8256be006c', '2a851df0dd23069f55c1c4bc', 'a6dd5ecf03db9fe7bcbbbe70', '0f756ea731a058d7563d7087', 'c79da04b02343ec91fee362f', '077a0bc30164bd49a1996d65', 'da9428752e6ec76485df9e3b', '49adcb94ef2c42b146201128', 'b53f8812ed782e38228568c5', '8616bf81c1f2731e5de7d0cc', '5c994ab18b31ffcf0296f6dd'],
-    sol: 'xbxhYnkgLyBmcm9ncw==',
+    hint: { pl: 'Szukajcie: „Toruń fontanna skrzypek żaby”. Pomnik stoi przy ratuszu.', en: 'Search for: "Toruń fountain violinist frogs". It stands next to the town hall.' },
+    ans: ['b2f0aec8cb3dd49f694d1d05', 'd64a29f816cee7857fa43b47', '15f961a2d85283ad06bb1aa7', '502e8b4f7e960a3eba34d1d3', 'd468097a66d8d9a8729ca231', '739dde9d905cbdc94af0e7ee', 'e41b78a1ecded517ab98cb32', '856cfb058b6cd332c0fba6d6'],
+    sol: 'Rmxpc2FrIC8gUmFmdHNtYW4=',
   },
   {
     id: 'scales', room: 0, icon: 'scales', digit: 9, type: 'scales',
@@ -115,7 +121,7 @@ export const PUZZLES = [
     ans: ['e350e9a0c75aade950f5e36a'], sol: 'T1JJT04=',
   },
   {
-    id: 'age', room: 1, icon: 'hourglass', digit: 8, type: 'text',
+    id: 'age', room: 1, icon: 'hourglass', digit: 8, type: 'text', game: 'stars',
     title: { pl: 'Klepsydra Kopernika', en: 'Copernicus\'s hourglass' },
     text: {
       pl: 'Mikołaj Kopernik urodził się w Toruniu. Według tradycji tuż przed śmiercią wziął do rąk pierwszy wydrukowany egzemplarz swojego dzieła „O obrotach sfer niebieskich”.\n\nIle lat miał Kopernik w roku wydania tej książki?',
@@ -157,15 +163,17 @@ export const PUZZLES = [
     sol: '',
   },
   {
-    id: 'kevin', room: 2, icon: 'house', digit: 7, type: 'text',
-    title: { pl: 'Sam w domu', en: 'Home alone' },
+    id: 'tower', room: 2, icon: 'tower', digit: 7, type: 'photo', game: 'gifts',
+    title: { pl: 'Krzywa budowla', en: 'The crooked building' },
+    photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Leaning_Tower%2C_Torun.jpg/960px-Leaning_Tower%2C_Torun.jpg',
+    credit: 'Fot. Mike Peel (www.mikepeel.net), CC BY-SA 4.0, Wikimedia Commons',
     text: {
-      pl: 'W Polsce święta bez tego filmu się nie liczą — leci w telewizji co roku od lat 90. Rodzina zapomina o ośmioletnim chłopcu i leci na święta za granicę.\n\nDo jakiego miasta?',
-      en: 'In Poland, Christmas doesn\'t count without this film, which has been on TV every year since the 90s. A family forgets their 8-year-old son and flies abroad for Christmas.\n\nTo which city?',
+      pl: 'Lider opisuje budynek ze zdjęcia. Drużyna ustala, co to za miejsce w Toruniu.\n\nPrzy tym budynku stoi jeden z toruńskich aniołków (Szlak Toruńskich Aniołów). Jak ma na imię?',
+      en: 'The leader describes the building in the photo. The team works out which place in Toruń it is.\n\nOne of Toruń\'s little angel statues (the Toruń Angels Trail) stands next to it. What is its name?',
     },
     input: 'text',
-    hint: { pl: '„Kevin sam w domu” („Home Alone”, 1990).', en: '"Home Alone" (1990).' },
-    ans: ['971e8205d510fc3e9872363b', '0d48389df8d8855b8eb101ef', '7c678e88d2996135de32265e', '73e452df6103de232b2c6a71'], sol: 'UGFyecW8IC8gUGFyaXM=',
+    hint: { pl: 'To Krzywa Wieża. Szukajcie: „torunskieanioly.pl Krzywa Wieża”.', en: 'It\'s the Leaning Tower. Search for: "Toruń angels Leaning Tower".' },
+    ans: ['abb51b9fe72d1eb83a29fcdf', 'a6d9af9998cd6c6df9507066', '647c1a0536d0d313060da777', '3d48a203b6673ad294c7a00a'], sol: 'SG9saXN0aWFu',
   },
   {
     id: 'lights', room: 2, icon: 'bulb', digit: 2, type: 'lights',

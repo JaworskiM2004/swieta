@@ -376,4 +376,22 @@ function lights(el, p, api) {
   return () => {};
 }
 
-export const WIDGETS = { frost, scales, planets, morse, cipher, melody, harness, lights };
+// ---------------------------------------------------------------- Zdjęcie (lider opisuje)
+function photo(el, p) {
+  const box = h(`<figure class="photo loading">
+    <img alt="" referrerpolicy="no-referrer" src="${p.photo}">
+    <figcaption>${p.credit || ''}</figcaption>
+  </figure>`);
+  el.append(box);
+  const img = box.querySelector('img');
+  img.onload = () => box.classList.remove('loading');
+  img.onerror = () => { box.classList.remove('loading'); box.classList.add('err'); };
+  img.onclick = () => {
+    const lb = h(`<div class="lightbox"><img src="${p.photo}" alt=""></div>`);
+    lb.onclick = () => lb.remove();
+    document.body.append(lb);
+  };
+  return () => {};
+}
+
+export const WIDGETS = { photo, frost, scales, planets, morse, cipher, melody, harness, lights };

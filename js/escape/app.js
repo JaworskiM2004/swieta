@@ -3,13 +3,14 @@ import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast,
 import { icon } from '../icons.js';
 import { STORY, ROOMS, PUZZLES, PENALTY, byId, roomPuzzles, doorCode } from './data.js';
 import { WIDGETS } from './widgets.js';
+import { playCatch } from './catch.js';
 
 const KEY = 'swieta.escape.v1';
 const app = $('#app');
 const L = (pl, en) => (getLang() === 'pl' ? pl : en);
 
 // ---------------------------------------------------------------- Stan
-const fresh = () => ({ team: '', startedAt: 0, endedAt: 0, room: 0, intro: {}, solved: {}, hints: {}, skips: {} });
+const fresh = () => ({ team: '', startedAt: 0, endedAt: 0, room: 0, intro: {}, solved: {}, hints: {}, skips: {}, unlocked: {} });
 let S = load();
 function load() { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return fresh(); } }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
@@ -22,7 +23,7 @@ let screen = null;
 function render() {
   document.querySelectorAll('.sheet,.menu,.reveal').forEach((e) => e.remove());
   document.body.style.setProperty('--accent', S.room < 3 ? ROOMS[S.room].hue : 'var(--gold)');
-  if (!S.startedAt) return show(introScreen());
+  if (!S.startedAt) return show(S.team ? howtoScreen() : introScreen());
   if (S.room >= ROOMS.length) return finale();
   if (!S.intro[S.room]) return show(roomIntro());
   show(roomScreen());
@@ -40,10 +41,9 @@ function introScreen() {
       <div class="hero-kicker">${t(STORY.kicker)}</div>
     </div>
     <p class="story rise" style="animation-delay:.1s">${t(STORY.intro)}</p>
-    <div class="card rules rise" style="animation-delay:.2s">${STORY.rules.map((r) => `<div class="r">${icon(r.icon, 20)}<span>${t(r)}</span></div>`).join('')}</div>
     <div class="col rise" style="animation-delay:.3s">
       <input class="field" id="team" maxlength="24" placeholder="${L('Nazwa drużyny', 'Team name')}" value="${S.team || ''}" autocomplete="off">
-      <button class="btn wide" id="go">${L('Zaczynamy', 'Let\'s go')} ✦</button>
+      <button class="btn wide" id="go">${L('Dalej', 'Next')} →</button>
     </div>
   </div>`);
   el.querySelector('.top').append(langSwitch());
@@ -52,10 +52,26 @@ function introScreen() {
     const name = team.value.trim();
     if (!name) { shakeEl(team); team.focus(); return; }
     audio(); sfx('unlock');
-    S = { ...fresh(), team: name, startedAt: Date.now() };
+    S = { ...fresh(), team: name };
     save(); render();
   };
   team.addEventListener('keydown', (e) => e.key === 'Enter' && go.click());
+  return el;
+}
+
+// ---------------------------------------------------------------- Instrukcja
+function howtoScreen() {
+  const el = h(`<div class="col grow howto">
+    <div class="bar"><div class="where"><small>${escapeHtml(S.team)}</small><b>${L('Jak grać', 'How to play')}</b></div><span class="ls"></span></div>
+    <div class="steps">${STORY.howto.map((r, i) => `<div class="step rise" style="animation-delay:${i * 0.07}s"><span class="si">${icon(r.icon, 22)}</span><span>${t(r)}</span></div>`).join('')}</div>
+    <div class="row" style="gap:10px">
+      <button class="btn ghost" id="back" style="flex:.45">${icon('back', 18)}</button>
+      <button class="btn" id="start" style="flex:1">${L('Start – włączamy zegar', 'Start the clock')} ✦</button>
+    </div>
+  </div>`);
+  el.querySelector('.ls').append(langSwitch());
+  el.querySelector('#back').onclick = () => { S.team = ''; save(); render(); };
+  el.querySelector('#start').onclick = () => { audio(); sfx('unlock'); S.startedAt = Date.now(); save(); render(); };
   return el;
 }
 
@@ -136,6 +152,7 @@ function openPuzzle(id, instant) {
       <div class="tt"><small>${t(ROOMS[p.room].name)}</small><h2>${t(p.title)}</h2></div>
       <div class="chip timer" style="margin-left:auto">${icon('hourglass', 15)}<span class="tv">${fmtTime(total())}</span></div>
     </div>
+    <div class="badge ${p.type === 'photo' ? 'no' : ''}">${p.type === 'photo' ? icon('eyeoff', 16) + L('Nie pokazuj ekranu – opisz zdjęcie słowami', 'Don\'t show the screen – describe the photo in words') : icon('pass', 16) + L('Telefon może przejść do kogoś innego', 'You can pass the phone to someone else')}</div>
     <div class="body"><p class="ptext">${t(p.text)}</p><div class="widget"></div><div class="extra col"></div></div>
     <div class="foot col" style="gap:8px"></div>
   </div></div>`);
@@ -165,7 +182,11 @@ function openPuzzle(id, instant) {
       foot.append(b);
       return;
     }
-    if (p.input) {
+    if (p.input && p.game && !S.unlocked[p.id]) {
+      const lockBtn = h(`<button class="btn wide seal">${icon('cookie', 20)} ${L('Odblokuj pole odpowiedzi', 'Unlock the answer box')}</button>`);
+      lockBtn.onclick = async () => { audio(); sfx('tap'); await playCatch(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
+      foot.append(lockBtn);
+    } else if (p.input) {
       const row = h(`<form class="answer"><input class="field" inputmode="${p.input === 'number' ? 'numeric' : 'text'}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L('Odpowiedź', 'Answer')}"><button class="btn" aria-label="check">${icon('check', 22)}</button></form>`);
       const inp = row.querySelector('input');
       row.onsubmit = async (e) => {
