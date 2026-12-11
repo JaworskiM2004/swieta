@@ -5,7 +5,7 @@
 .intro { gap: 18px; justify-content: space-between; }
 .intro .top { display: flex; justify-content: space-between; align-items: center; }
 .brand { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-.hero-title { font-size: clamp(40px, 12vw, 56px); line-height: .98; background: linear-gradient(180deg, #fff6e2, #e7c27d 70%, #b98a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-title { font-size: clamp(40px, 12vw, 56px); line-height: .98; padding-bottom: .16em; margin-bottom: -.16em; background: linear-gradient(180deg, #fff6e2, #e7c27d 70%, #b98a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-kicker { color: var(--muted); font-size: 14px; margin-top: 10px; }
 .story { font-size: 15.5px; color: #d9d5cc; }
 .rules { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
