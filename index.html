@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14171f">
+  <title>Świąteczny wieczór gier</title>
+  <meta property="og:title" content="Świąteczny wieczór gier">
+  <meta property="og:description" content="Escape room, Describe & Draw i kalambury – na telefonach.">
+  <link rel="icon" href="img/icon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <style>
+    .home { gap: 16px; }
+    .home h1 { font-size: clamp(40px, 12vw, 56px); line-height: .98; background: linear-gradient(180deg, #fff6e2, #e7c27d 70%, #b98a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .brand { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    .games { display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center; }
+    .game { position: relative; display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: 22px; text-decoration: none; color: inherit; background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; transition: transform .15s; animation: rise .55s cubic-bezier(.2,.8,.2,1) both; }
+    .game:active { transform: scale(.98); }
+    .game .gi { width: 58px; height: 58px; border-radius: 18px; flex: none; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+    .game b { font-family: var(--serif); font-size: 21px; font-weight: 600; display: block; }
+    .game small { color: var(--muted); font-size: 13.5px; line-height: 1.4; display: block; margin-top: 2px; }
+    .game::after { content: '→'; margin-left: auto; color: var(--dim); font-size: 20px; }
+    .game .wm { position: absolute; right: -24px; bottom: -30px; color: var(--c); opacity: .06; }
+  </style>
+</head>
+<body>
+  <main class="app" id="app"></main>
+  <script type="module">
+    import { getLang, onLang, langSwitch, snow } from './js/common.js';
+    import { icon } from './js/icons.js';
+    const L = (pl, en) => (getLang() === 'pl' ? pl : en);
+    const app = document.getElementById('app');
+    function render() {
+      app.innerHTML = `<div class="col grow home">
+        <div class="row" style="justify-content:space-between"><div class="brand">${icon('star', 16)} ${L('Wieczór gier', 'Game night')}</div><span class="ls"></span></div>
+        <div class="col rise"><h1>${L('Świąteczne<br>gry', 'Christmas<br>games')}</h1><p class="muted" style="margin-top:10px">${L('Wszystko na telefonach, PL i EN. Wybierz grę.', 'Everything runs on phones, in PL and EN. Pick a game.')}</p></div>
+        <div class="games">
+          <a class="game" href="escape.html" style="--c:#e7c27d"><span class="gi">${icon('door', 30)}</span><span><b>${L('Dwóch Mikołajów', 'Two Nicholases')}</b><small>${L('Escape room dla drużyn: Kopernik kontra Święty Mikołaj. Telefon ma lider.', 'Team escape room: Copernicus vs Santa. The leader holds the phone.')}</small></span><span class="wm">${icon('door', 130)}</span></a>
+          <a class="game" href="rysuj.html" style="--c:#9db0f0; animation-delay:.08s"><span class="gi">${icon('pen', 30)}</span><span><b>Describe &amp; Draw</b><small>${L('Jeden opisuje obrazek, reszta rysuje palcem. Potem galeria.', 'One describes a picture, the rest draw it with a finger. Then compare.')}</small></span><span class="wm">${icon('pen', 130)}</span></a>
+          <a class="game" href="kalambury.html" style="--c:#86c9a1; animation-delay:.16s"><span class="gi">${icon('mask', 30)}</span><span><b>${L('Kalambury', 'Charades')}</b><small>${L('Świąteczne hasła do pokazywania, z zegarem.', 'Christmas words to act out, with a timer.')}</small></span><span class="wm">${icon('mask', 130)}</span></a>
+        </div>
+        <p class="dim" style="text-align:center; font-size:12px">${L('Wesołych Świąt', 'Merry Christmas')} ✦</p>
+      </div>`;
+      app.querySelector('.ls').append(langSwitch());
+    }
+    onLang(render);
+    snow({ density: 0.9 });
+    render();
+  </script>
+</body>
+</html>

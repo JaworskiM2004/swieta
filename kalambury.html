@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14171f">
+  <title>Kalambury · Charades</title>
+  <link rel="icon" href="img/icon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <style>
+    .kal { gap: 14px; }
+    .kal-title { font-size: 34px; color: #f6ecd8; }
+    a.chip { text-decoration: none; }
+    .kal-card { position: relative; border-radius: 28px; display: grid; place-items: center; padding: 24px; text-align: center; background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
+    .kal-card.hidden { cursor: pointer; color: var(--gold); }
+    .kal-card.hidden b { color: var(--text); font-size: 18px; max-width: 260px; }
+    .kal-card.hidden::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(231,194,125,.05) 0 14px, transparent 14px 28px); pointer-events: none; }
+    .kal-word { font-family: var(--serif); font-weight: 700; font-size: clamp(26px, 8vw, 38px); line-height: 1.12; color: #fff3d6; max-width: 250px; overflow-wrap: anywhere; hyphens: auto; }
+    .ring { position: absolute; width: min(92%, 380px); aspect-ratio: 1; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 3; }
+    .ring .bg { stroke: rgba(255,255,255,.07); }
+    .ring .fg { stroke: var(--gold); stroke-linecap: round; stroke-dasharray: 339.3; transition: stroke-dashoffset .2s linear; }
+    .kal-card.over .fg { stroke: var(--red); }
+    .kal-actions { gap: 10px; }
+    .kal-actions .btn { flex: 1; min-height: 64px; font-size: 18px; }
+    .kal-actions .btn.ghost { flex: .6; }
+  </style>
+</head>
+<body>
+  <main class="app" id="app"></main>
+  <script type="module" src="js/kalambury.js"></script>
+</body>
+</html>
