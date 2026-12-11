@@ -1,8 +1,8 @@
 // „Describe & Draw” – jedna osoba opisuje obrazek, reszta rysuje palcem na telefonach.
-import { t, getLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate } from '../common.js?v=2612111109';
-import { icon } from '../icons.js?v=2612111109';
-import { IMAGES, imageSvg } from './images.js?v=2612111109';
-import * as api from './api.js?v=2612111109';
+import { t, getLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate } from '../common.js?v=2612111126';
+import { icon } from '../icons.js?v=2612111126';
+import { IMAGES, imageSvg } from './images.js?v=2612111126';
+import * as api from './api.js?v=2612111126';
 
 const app = $('#app');
 const L = (pl, en) => (getLang() === 'pl' ? pl : en);

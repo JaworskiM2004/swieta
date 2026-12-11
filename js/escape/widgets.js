@@ -1,6 +1,6 @@
 // Interaktywne części zagadek. Każdy widżet: mount(el, puzzle, api) → funkcja sprzątająca.
 // api: { solved: bool, solve(): void, saved: zapisany postęp widżetu, keep(v): zapisz postęp na telefonie }
-import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js?v=2612111109';
+import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js?v=2612111126';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -224,7 +224,7 @@ function morse(el, p) {
       timers.push(setTimeout(() => { slots.forEach((s) => s.classList.remove('cur')); slots[li].classList.add('cur'); }, at * 1000));
       for (const sym of MORSE[ch]) {
         const d = sym === '.' ? U : U * 3;
-        tone(620, at, d, { gain: 0.22, attack: 0.008, release: 0.02, ctx });
+        tone(620, at, d, { gain: 0.22, attack: 0.008, release: 0.02, ctx, force: true });
         timers.push(setTimeout(() => { beacon.classList.add('on'); vibrate(Math.round(d * 1000)); }, at * 1000));
         timers.push(setTimeout(() => beacon.classList.remove('on'), (at + d) * 1000));
         at += d + U;
@@ -317,7 +317,7 @@ function melody(el) {
     let at = 0.15; const beat = 0.42;
     for (const [n, d] of SILENT_NIGHT) {
       const f = NOTE[n];
-      [[1, .16], [2, .05], [3.01, .03], [4.2, .015]].forEach(([m, g]) => tone(f * m, at, Math.min(1.6, d * beat + 0.8), { gain: g, attack: 0.004, release: 1.1, ctx }));
+      [[1, .16], [2, .05], [3.01, .03], [4.2, .015]].forEach(([m, g]) => tone(f * m, at, Math.min(1.6, d * beat + 0.8), { gain: g, attack: 0.004, release: 1.1, ctx, force: true }));
       timers.push(setTimeout(() => {
         const s = h(`<span style="left:${20 + Math.random() * 60}%">${Math.random() < .5 ? '♪' : '♫'}</span>`);
         notesEl.append(s); setTimeout(() => s.remove(), 2200);

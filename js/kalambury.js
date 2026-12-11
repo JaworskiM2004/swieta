@@ -1,6 +1,6 @@
 // Świąteczne kalambury – jeden telefon, osoba pokazująca widzi hasło. Bez zegara.
-import { getLang, onLang, langSwitch, snow, sfx, audio, $, h, vibrate, shuffle } from './common.js?v=2612111109';
-import { icon } from './icons.js?v=2612111109';
+import { getLang, onLang, langSwitch, snow, sfx, audio, $, h, vibrate, shuffle } from './common.js?v=2612111126';
+import { icon } from './icons.js?v=2612111126';
 
 const L = (pl, en) => (getLang() === 'pl' ? pl : en);
 const PROMPTS = [

@@ -95,7 +95,10 @@ export const isMuted = () => muted;
 export function setMuted(m) { muted = m; localStorage.setItem('swieta.mute', m ? '1' : '0'); }
 
 /** Pojedynczy ton. */
-export function tone(freq, start, dur, { type = 'sine', gain = 0.18, attack = 0.01, release = 0.08, ctx = audio() } = {}) {
+// Wyciszenie (menu „Dźwięk”) dotyczy wszystkich tonów; force = dźwięk potrzebny do zagadki (Morse, pozytywka).
+export function tone(freq, start, dur, { type = 'sine', gain = 0.18, attack = 0.01, release = 0.08, ctx, force = false } = {}) {
+  if (muted && !force) return null;
+  ctx = ctx || audio();
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type; o.frequency.value = freq;
