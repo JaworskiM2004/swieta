@@ -1,6 +1,8 @@
 // Fabuła, pokoje i zagadki escape roomu „Dwóch Mikołajów”.
-// Odpowiedzi tekstowe są zapisane jako skróty SHA-256 (testy/hash.mjs), żeby nie dało się ich podejrzeć.
-// sol = odpowiedź pokazywana po pominięciu (base64, tylko żeby nie rzucała się w oczy).
+// ok = akceptowane odpowiedzi (base64 z „a|b|c”, już po norm(), żeby nie rzucały się w oczy w kodzie).
+//   Liczby muszą się zgadzać dokładnie. Słowa to rdzenie: wystarczy, że odpowiedź je zawiera
+//   („flis” łapie flisak, flisakiem, „to był flisak”), a od 5 liter wybaczana jest jedna literówka.
+// sol = odpowiedź pokazywana po pominięciu (też base64).
 
 export const PENALTY = { hint: 60_000, skip: 180_000, door: 60_000 };
 
@@ -14,9 +16,8 @@ export const STORY = {
   // Instrukcja przed startem (zegar rusza dopiero po niej).
   howto: [
     { icon: 'people', pl: 'Grę na telefonie prowadzi lider. Czyta zagadki na głos, a reszta drużyny szuka odpowiedzi na swoich telefonach.', en: 'The leader runs the game on their phone and reads the puzzles out loud. The rest of the team looks for answers on their own phones.' },
-    { icon: 'camera', pl: 'Zagadka ze zdjęciem: nie pokazuj ekranu! Lider opisuje zdjęcie słowami, a drużyna musi odgadnąć, co to za miejsce.', en: 'Photo puzzle: don\'t show the screen! The leader describes the photo in words and the team has to work out the place.' },
-    { icon: 'pass', pl: 'Przy pozostałych zagadkach telefon może przejść do kogoś innego, a lider może sam szukać.', en: 'For all other puzzles the phone can be passed to someone else, so the leader can search too.' },
-    { icon: 'cookie', pl: 'Zręcznościówka: czasem pole odpowiedzi jest zamknięte. Osoba z telefonem łapie pierniki, a reszta w tym czasie szuka.', en: 'Skill game: sometimes the answer box is locked. Whoever holds the phone catches gingerbread while the others search.' },
+    { icon: 'pass', pl: 'Wszyscy mogą patrzeć w telefon lidera, a telefon może też przejść do kogoś innego.', en: 'Everyone can look at the leader\'s phone, and the phone can be passed around too.' },
+    { icon: 'cookie', pl: 'Minigra: czasem pole odpowiedzi jest zamknięte. Osoba z telefonem ubiera choinkę albo gra w inną krótką grę, a reszta w tym czasie szuka.', en: 'Mini-game: sometimes the answer box is locked. Whoever holds the phone decorates a tree or plays another short game while the others search.' },
     { icon: 'lock', pl: 'Każda zagadka daje cyfrę. 4 cyfry otwierają drzwi do kolejnego pokoju. Kolejność cyfr wyznaczają symbole na drzwiach.', en: 'Each puzzle gives a digit. 4 digits open the door to the next room. The symbols on the door set the order.' },
     { icon: 'hourglass', pl: 'Liczy się czas. Podpowiedź i każdy błędny kod do drzwi to +1 min, pominięcie zagadki +3 min. Wygrywa najszybsza drużyna.', en: 'Time counts. A hint or a wrong door code costs +1 min, skipping a puzzle +3 min. The fastest team wins.' },
   ],
@@ -68,10 +69,10 @@ export const PUZZLES = [
     secret: { pl: 'W KTÓRYM ROKU TORUŃ OTRZYMAŁ PRAWA MIEJSKIE?', en: 'IN WHAT YEAR DID TORUŃ RECEIVE ITS TOWN CHARTER?' },
     input: 'number',
     hint: { pl: 'Napis jest od środka szyby, więc w lustrzanym odbiciu. Szukajcie: „Toruń przywilej chełmiński”.', en: 'The writing is on the inside of the glass, so it\'s mirrored. Search for: "Toruń Chełmno charter".' },
-    ans: ['b41d82d7d6992abe36f65b11'], sol: 'MTIzMw==',
+    ok: 'MTIzMw==', sol: 'MTIzMw==',
   },
   {
-    id: 'days', room: 0, icon: 'gift', digit: 7, type: 'text', game: 'cookies',
+    id: 'days', room: 0, icon: 'gift', digit: 7, type: 'text', game: 'tree',
     title: { pl: 'Dwanaście dni', en: 'Twelve days' },
     text: {
       pl: 'W angielskiej kolędzie „The Twelve Days of Christmas” ukochany przez 12 dni daje prezenty. Pierwszego dnia 1 (kuropatwę na gruszy). Drugiego 2 turkawki i znów kuropatwę. Trzeciego 3 kury, 2 turkawki i kuropatwę… Każdego dnia wszystkie wcześniejsze prezenty przychodzą od nowa.\n\nIle prezentów dostanie łącznie przez 12 dni?',
@@ -79,21 +80,20 @@ export const PUZZLES = [
     },
     input: 'number',
     hint: { pl: 'Dzień n to 1 + 2 + … + n prezentów (dzień 3 = 6). Zsumujcie wszystkie 12 dni.', en: 'Day n brings 1 + 2 + … + n gifts (day 3 = 6). Add up all 12 days.' },
-    ans: ['c4aa90e15999c5760d71c0bc'], sol: 'MzY0',
+    ok: 'MzY0', sol: 'MzY0',
   },
   {
-    id: 'frogs', room: 0, icon: 'frog', digit: 1, type: 'photo', game: 'cookies',
+    id: 'frogs', room: 0, icon: 'frog', digit: 1, type: 'photo', game: 'icing',
     title: { pl: 'Muzyk z fontanny', en: 'The fountain musician' },
     photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Toru%C5%84_-_Pomnik_Flisaka_Iwo_01.jpg/960px-Toru%C5%84_-_Pomnik_Flisaka_Iwo_01.jpg',
     credit: 'Fot. Lestat (Jan Mehlich), CC BY-SA 2.5, Wikimedia Commons',
     text: {
-      pl: 'Lider opisuje drużynie, co widzi na zdjęciu. Drużyna szuka, co to za pomnik w Toruniu.\n\nKim z zawodu był ten muzyk? (jedno słowo)',
-      en: 'The leader describes the photo to the team. The team works out which Toruń monument it is.\n\nWhat was this musician\'s trade? (one word)',
+      pl: 'Ten skrzypek z toruńskiej fontanny to bohater legendy: grą na skrzypcach wyprowadził z miasta żaby, które je opanowały.\n\nKim był z zawodu? Podpowiedź: spławiał drewno tratwami po Wiśle.',
+      en: 'The violinist on this Toruń fountain is the hero of a legend: by playing his violin he led away the frogs that had overrun the town.\n\nWhat was his trade? Clue: he floated timber down the Vistula on rafts.',
     },
     input: 'text',
-    hint: { pl: 'Szukajcie: „Toruń fontanna skrzypek żaby”. Pomnik stoi przy ratuszu.', en: 'Search for: "Toruń fountain violinist frogs". It stands next to the town hall.' },
-    ans: ['b2f0aec8cb3dd49f694d1d05', 'd64a29f816cee7857fa43b47', '15f961a2d85283ad06bb1aa7', '502e8b4f7e960a3eba34d1d3', 'd468097a66d8d9a8729ca231', '739dde9d905cbdc94af0e7ee', 'e41b78a1ecded517ab98cb32', '856cfb058b6cd332c0fba6d6'],
-    sol: 'Rmxpc2FrIC8gUmFmdHNtYW4=',
+    hint: { pl: 'Szukajcie: „Toruń pomnik fontanna skrzypek żaby”. Pomnik nazywa się tak samo jak jego zawód.', en: 'Search for: "Toruń fountain violinist frogs monument". The monument is named after his trade.' },
+    ok: 'Zmxpc3xmbGlzYWt8cmFmdHx0cmF0dw==', sol: 'Rmxpc2FrIC8gUmFmdHNtYW4=',
   },
   {
     id: 'scales', room: 0, icon: 'scales', digit: 9, type: 'scales',
@@ -101,7 +101,7 @@ export const PUZZLES = [
     text: { pl: 'Wagi są w równowadze. Ile piernikowych serc waży choinka?', en: 'The scales are balanced. How many gingerbread hearts does the tree weigh?' },
     input: 'number',
     hint: { pl: 'Gwiazdka = 2 serca. Dzwonek + serce = 2 gwiazdki = 4 serca.', en: 'A star = 2 hearts. Bell + heart = 2 stars = 4 hearts.' },
-    ans: ['bf6813255836309d0c9e0abb', '8d90efbf7fac3d1a83cb0ef0', 'ab597e1d09a371f186acbfa0'], sol: 'NQ==',
+    ok: 'NXxwaWVjfGZpdmU=', sol: 'NQ==',
   },
 
   // ---------- Pokój 2: Obserwatorium ----------
@@ -118,7 +118,7 @@ export const PUZZLES = [
     text: { pl: 'Teleskop odbiera sygnał. Lider słucha i mówi na głos: „krótki” albo „długi”. Drużyna odszyfrowuje słowo alfabetem Morse\'a.', en: 'The telescope is picking up a signal. The leader listens and calls out "short" or "long". The team decodes the word using Morse code.' },
     input: 'text',
     hint: { pl: 'To gwiazdozbiór, 5 liter. Pierwsza litera to trzy długie: O.', en: 'It\'s a constellation, 5 letters. The first letter is three longs: O.' },
-    ans: ['e350e9a0c75aade950f5e36a'], sol: 'T1JJT04=',
+    ok: 'b3Jpb24=', sol: 'T1JJT04=',
   },
   {
     id: 'age', room: 1, icon: 'hourglass', digit: 8, type: 'text', game: 'stars',
@@ -129,7 +129,7 @@ export const PUZZLES = [
     },
     input: 'number',
     hint: { pl: 'Urodził się w lutym. Odejmijcie rok urodzenia od roku wydania.', en: 'He was born in February. Subtract his birth year from the publication year.' },
-    ans: ['f54e8e224cbc659dca59cd1f', '56e5e18f1d9b2b680324210c', '475f338f5f77fd6ed2bd4152', '92ebcffe246464a1074affbc'], sol: 'NzA=',
+    ok: 'NzB8c2llZGVtZHppZXNpYXR8c2V2ZW50eQ==', sol: 'NzA=',
   },
   {
     id: 'cipher', room: 1, icon: 'wheel', digit: 3, type: 'cipher', code: 'ZUXAT',
@@ -137,7 +137,7 @@ export const PUZZLES = [
     text: { pl: 'Na astrolabium wyryto szyfr. Każdą literę przesunięto w alfabecie o tyle miejsc, ile planet znał Kopernik. Obracajcie tarczę i odczytajcie słowo.', en: 'A cipher is engraved on the astrolabe. Each letter was shifted along the alphabet by the number of planets Copernicus knew. Turn the dial and read the word.' },
     input: 'text',
     hint: { pl: 'Kopernik znał 6 planet (razem z Ziemią). Cofnijcie każdą literę o 6: Z → T.', en: 'Copernicus knew 6 planets (Earth included). Move each letter back by 6: Z → T.' },
-    ans: ['287d1a9f35f6635267e9821c'], sol: 'VE9SVcWD',
+    ok: 'dG9ydW58dGhvcm4=', sol: 'VE9SVcWD',
   },
 
   // ---------- Pokój 3: Stajnia ----------
@@ -147,7 +147,7 @@ export const PUZZLES = [
     text: { pl: 'W stajni stoi stara pozytywka. Lider słucha i nuci melodię drużynie.\n\nRozpoznajcie kolędę. W jakim kraju powstała?', en: 'An old music box stands in the stable. The leader listens and hums the tune to the team.\n\nName the carol. In which country was it written?' },
     input: 'text',
     hint: { pl: 'To „Cicha noc” („Silent Night”). Pierwszy raz zaśpiewano ją w 1818 roku w Oberndorfie.', en: 'It\'s "Silent Night". It was first sung in 1818 in Oberndorf.' },
-    ans: ['2a77ff47ee1cd51c8c41e663', '7cff5c6cef1a0e0e695994a5', 'e22e453c030987c4e0b3e8eb', 'bc4cfd5a89999f19e9f1b43e'], sol: 'QXVzdHJpYQ==',
+    ok: 'YXVzdHJpfGF1c3RyaWF8b3N0ZXJyZWljaHxvZXN0ZXJyZWljaA==', sol: 'QXVzdHJpYQ==',
   },
   {
     id: 'harness', room: 2, icon: 'reindeer', digit: 0, type: 'harness',
@@ -163,17 +163,17 @@ export const PUZZLES = [
     sol: '',
   },
   {
-    id: 'tower', room: 2, icon: 'tower', digit: 7, type: 'photo', game: 'gifts',
+    id: 'tower', room: 2, icon: 'tower', digit: 7, type: 'photo', game: 'memory',
     title: { pl: 'Krzywa budowla', en: 'The crooked building' },
     photo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Leaning_Tower%2C_Torun.jpg/960px-Leaning_Tower%2C_Torun.jpg',
     credit: 'Fot. Mike Peel (www.mikepeel.net), CC BY-SA 4.0, Wikimedia Commons',
     text: {
-      pl: 'Lider opisuje budynek ze zdjęcia. Drużyna ustala, co to za miejsce w Toruniu.\n\nPrzy tym budynku stoi jeden z toruńskich aniołków (Szlak Toruńskich Aniołów). Jak ma na imię?',
-      en: 'The leader describes the building in the photo. The team works out which place in Toruń it is.\n\nOne of Toruń\'s little angel statues (the Toruń Angels Trail) stands next to it. What is its name?',
+      pl: 'Co to za budynek w Toruniu?\n\nPrzy nim stoi jeden z toruńskich aniołków (Szlak Toruńskich Aniołów). Jak ma na imię?',
+      en: 'Which Toruń building is this?\n\nOne of Toruń\'s little angel statues (the Toruń Angels Trail) stands next to it. What is its name?',
     },
     input: 'text',
     hint: { pl: 'To Krzywa Wieża. Szukajcie: „torunskieanioly.pl Krzywa Wieża”.', en: 'It\'s the Leaning Tower. Search for: "Toruń angels Leaning Tower".' },
-    ans: ['abb51b9fe72d1eb83a29fcdf', 'a6d9af9998cd6c6df9507066', '647c1a0536d0d313060da777', '3d48a203b6673ad294c7a00a'], sol: 'SG9saXN0aWFu',
+    ok: 'aG9saXN0fGhvbGlzdGlhbg==', sol: 'SG9saXN0aWFu',
   },
   {
     id: 'lights', room: 2, icon: 'bulb', digit: 2, type: 'lights',

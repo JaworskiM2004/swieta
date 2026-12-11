@@ -1,9 +1,9 @@
 // Escape room „Dwóch Mikołajów” – ekrany, stan gry, zegar.
-import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, sha, fmtTime, isMuted, setMuted, closeKeyboard } from '../common.js';
+import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, fmtTime, isMuted, setMuted, closeKeyboard } from '../common.js';
 import { icon } from '../icons.js';
 import { STORY, ROOMS, PUZZLES, PENALTY, byId, roomPuzzles, doorCode } from './data.js';
 import { WIDGETS } from './widgets.js';
-import { playCatch } from './catch.js';
+import { playGame } from './minigames.js';
 
 const KEY = 'swieta.escape.v1';
 const app = $('#app');
@@ -30,7 +30,10 @@ function render() {
   show(roomScreen());
 }
 function show(el) { app.innerHTML = ''; app.append(el); screen = el; }
-onLang(() => { const open = document.querySelector('.sheet[data-pid]')?.dataset.pid; render(); if (open) openPuzzle(open, true); });
+onLang(() => {
+  const open = document.querySelector('.sheet[data-pid]')?.dataset.pid, door = !!document.querySelector('.sheet[data-door]');
+  render(); if (open) openPuzzle(open, true); else if (door) openDoor(true);
+});
 
 // ---------------------------------------------------------------- Start
 function introScreen() {
@@ -162,12 +165,13 @@ function openPuzzle(id, instant) {
       <button class="iconbtn back" aria-label="back">${icon('back', 22)}</button>
       <div class="tt"><small>${t(ROOMS[p.room].name)}</small><h2>${t(p.title)}</h2></div>
       <div class="chip timer" style="margin-left:auto">${icon('hourglass', 15)}<span class="tv">${fmtTime(total())}</span></div>
+      <span class="ls"></span>
     </div>
-    <div class="badge ${p.type === 'photo' ? 'no' : ''}">${p.type === 'photo' ? icon('eyeoff', 16) + L('Nie pokazuj ekranu – opisz zdjęcie słowami', 'Don\'t show the screen – describe the photo in words') : icon('pass', 16) + L('Telefon może przejść do kogoś innego', 'You can pass the phone to someone else')}</div>
     <div class="body"><p class="ptext">${t(p.text)}</p><div class="widget"></div><div class="extra col"></div></div>
     <div class="foot col" style="gap:8px"></div>
   </div></div>`);
   if (instant) sheet.style.animation = 'none';
+  sheet.querySelector('.ls').append(langSwitch());
   document.body.append(sheet);
   pushBack(sheet);
   sheet.querySelector('.back').onclick = () => { sfx('tap'); closeSheet(sheet, render); };
@@ -196,8 +200,8 @@ function openPuzzle(id, instant) {
       return;
     }
     if (p.input && p.game && !S.unlocked[p.id]) {
-      const lockBtn = h(`<button class="btn wide seal">${icon('cookie', 20)} ${L('Odblokuj pole odpowiedzi', 'Unlock the answer box')}</button>`);
-      lockBtn.onclick = async () => { if (lockBtn.disabled) return; lockBtn.disabled = true; audio(); sfx('tap'); await playCatch(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
+      const lockBtn = h(`<button class="btn wide seal">${icon('lock', 20)} ${L('Odblokuj pole odpowiedzi', 'Unlock the answer box')}</button>`);
+      lockBtn.onclick = async () => { if (lockBtn.disabled) return; lockBtn.disabled = true; audio(); sfx('tap'); await playGame(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
       foot.append(lockBtn);
     } else if (p.input) {
       const row = h(`<form class="answer"><input class="field" enterkeyhint="go" inputmode="${p.input === 'number' ? 'numeric' : 'text'}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L('Odpowiedź', 'Answer')}"><button class="btn" aria-label="check">${icon('check', 22)}</button></form>`);
@@ -209,8 +213,7 @@ function openPuzzle(id, instant) {
         const v = norm(inp.value);
         if (!v) return shakeEl(inp);
         closeKeyboard();
-        const hsh = (await sha(v)).slice(0, 24);
-        if (p.ans.includes(hsh)) { delete S.typed[p.id]; win(); }
+        if (accepts(p, inp.value)) { delete S.typed[p.id]; win(); }
         else { sfx('wrong'); shakeEl(row); toast(L('To nie to – spróbujcie jeszcze raz', 'Not quite – try again')); }
       };
       foot.append(row);
@@ -240,6 +243,27 @@ function openPuzzle(id, instant) {
     revealDigit(p, () => { drawExtra(); drawFoot(); });
   }
   drawExtra(); drawFoot();
+}
+// Czy odpowiedź jest dobra? Liczby: dokładnie ta liczba (może być z dopiskiem, np. „1233 r.”).
+// Słowa: odpowiedź zawiera rdzeń (marynarz → marynarzem, „to był marynarz”), od 5 liter wybaczamy jedną literówkę.
+function accepts(p, raw) {
+  const n = norm(raw);
+  if (!n || n.length > 30) return false;
+  const nums = String(raw).match(/\d+/g) || [];
+  return decodeSol(p.ok || '').split('|').filter(Boolean).some((a) =>
+    /^\d+$/.test(a) ? nums.length === 1 && nums[0] === a : n.includes(a) || (a.length >= 5 && nearIn(n, a)));
+}
+function nearIn(n, a) {
+  for (let len = a.length - 1; len <= a.length + 1; len++) for (let i = 0; i + len <= n.length; i++) if (typo(n.slice(i, i + len), a) <= 1) return true;
+  return false;
+}
+function typo(s, t) { // odległość edycyjna (z zamianą sąsiednich liter)
+  const d = Array.from({ length: s.length + 1 }, (_, i) => Array.from({ length: t.length + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= s.length; i++) for (let j = 1; j <= t.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (s[i - 1] === t[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && s[i - 1] === t[j - 2] && s[i - 2] === t[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[s.length][t.length];
 }
 function decodeSol(s) { try { return new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))); } catch { return ''; } }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -283,15 +307,16 @@ function burst(n = 70) {
 }
 
 // ---------------------------------------------------------------- Drzwi
-function openDoor() {
+function openDoor(instant) {
   const R = ROOMS[S.room];
   const ps = roomPuzzles(S.room);
   let code = '';
-  const sheet = h(`<div class="sheet"><div class="inner">
+  const sheet = h(`<div class="sheet" data-door="1"><div class="inner">
     <div class="head">
       <button class="iconbtn back">${icon('back', 22)}</button>
       <div class="tt"><small>${t(R.name)}</small><h2>${L('Drzwi', 'The door')}</h2></div>
       <div class="chip timer" style="margin-left:auto">${icon('hourglass', 15)}<span class="tv">${fmtTime(total())}</span></div>
+      <span class="ls"></span>
     </div>
     <div class="body" style="justify-content:center; gap:18px">
       <p class="muted" style="text-align:center; font-size:14.5px">${L('Wpiszcie cyfry w kolejności symboli na drzwiach.', 'Enter the digits in the order of the symbols on the door.')}</p>
@@ -301,6 +326,8 @@ function openDoor() {
     </div>
     <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" style="color:var(--accent)">${icon('check', 26, 'style="margin:auto"')}</button></div>
   </div></div>`);
+  if (instant) sheet.style.animation = 'none';
+  sheet.querySelector('.ls').append(langSwitch());
   document.body.append(sheet);
   pushBack(sheet);
   const vals = [...sheet.querySelectorAll('.dv')];

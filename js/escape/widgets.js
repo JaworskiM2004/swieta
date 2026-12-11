@@ -411,11 +411,6 @@ function photo(el, p) {
   const img = box.querySelector('img');
   img.onload = () => box.classList.remove('loading');
   img.onerror = () => { box.classList.remove('loading'); box.classList.add('err'); };
-  img.onclick = () => {
-    const lb = h(`<div class="lightbox"><img src="${p.photo}" alt=""></div>`);
-    lb.onclick = () => lb.remove();
-    document.body.append(lb);
-  };
   return () => {};
 }
 
