@@ -8,7 +8,7 @@
   <meta property="og:title" content="Świąteczny wieczór gier">
   <meta property="og:description" content="Escape room, Describe & Draw i kalambury – na telefonach.">
   <link rel="icon" href="img/icon.svg">
-  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/base.css?v=2612111109">
   <style>
     .home { gap: 16px; }
     .home h1 { font-size: clamp(40px, 12vw, 56px); line-height: .98; padding-bottom: .16em; margin-bottom: -.16em; background: linear-gradient(180deg, #fff6e2, #e7c27d 70%, #b98a4b); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -26,8 +26,8 @@
 <body>
   <main class="app" id="app"></main>
   <script type="module">
-    import { getLang, onLang, langSwitch, snow } from './js/common.js';
-    import { icon } from './js/icons.js';
+    import { getLang, onLang, langSwitch, snow } from './js/common.js?v=2612111109';
+    import { icon } from './js/icons.js?v=2612111109';
     const L = (pl, en) => (getLang() === 'pl' ? pl : en);
     const app = document.getElementById('app');
     function render() {

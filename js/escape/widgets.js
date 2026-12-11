@@ -1,6 +1,6 @@
 // Interaktywne części zagadek. Każdy widżet: mount(el, puzzle, api) → funkcja sprzątająca.
 // api: { solved: bool, solve(): void, saved: zapisany postęp widżetu, keep(v): zapisz postęp na telefonie }
-import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js';
+import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js?v=2612111109';
 
 const NS = 'http://www.w3.org/2000/svg';
 
