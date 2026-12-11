@@ -1,9 +1,9 @@
 // Escape room „Dwóch Mikołajów” – ekrany, stan gry, zegar.
-import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, fmtTime, isMuted, setMuted, closeKeyboard } from '../common.js?v=2612111126';
-import { icon } from '../icons.js?v=2612111126';
-import { STORY, ROOMS, PUZZLES, PENALTY, byId, roomPuzzles, doorCode } from './data.js?v=2612111126';
-import { WIDGETS } from './widgets.js?v=2612111126';
-import { playGame } from './minigames.js?v=2612111126';
+import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, fmtTime, isMuted, setMuted, closeKeyboard } from '../common.js?v=2612111142';
+import { icon } from '../icons.js?v=2612111142';
+import { STORY, ROOMS, PUZZLES, PENALTY, byId, roomPuzzles, doorCode } from './data.js?v=2612111142';
+import { WIDGETS } from './widgets.js?v=2612111142';
+import { playGame } from './minigames.js?v=2612111142';
 
 const KEY = 'swieta.escape.v1';
 const app = $('#app');

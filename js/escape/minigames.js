@@ -1,8 +1,8 @@
 // Minigry, które otwierają pole odpowiedzi. Osoba z telefonem gra, a reszta drużyny w tym czasie szuka odpowiedzi.
 // Każda zagadka ma inną: ubieranie choinki, lukrowanie piernika, gwiazdy do zapamiętania, pary kart.
 // playGame(kind) → Promise (spełnia się po wygranej).
-import { getLang, sfx, tone, vibrate, h, shakeEl, shuffle } from '../common.js?v=2612111126';
-import { icon } from '../icons.js?v=2612111126';
+import { getLang, sfx, tone, vibrate, h, shakeEl, shuffle } from '../common.js?v=2612111142';
+import { icon } from '../icons.js?v=2612111142';
 
 const NS = 'http://www.w3.org/2000/svg';
 const TXT = {

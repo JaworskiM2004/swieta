@@ -1,6 +1,6 @@
 // Interaktywne części zagadek. Każdy widżet: mount(el, puzzle, api) → funkcja sprzątająca.
 // api: { solved: bool, solve(): void, saved: zapisany postęp widżetu, keep(v): zapisz postęp na telefonie }
-import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js?v=2612111126';
+import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js?v=2612111142';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -206,7 +206,7 @@ function morse(el, p) {
     <div class="beacon"><svg viewBox="0 0 24 24" width="74" height="74"><path d="M12 2.5l2.8 5.9 6.4.9-4.6 4.5 1.1 6.4L12 17.2l-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 2.5z" fill="currentColor"/></svg></div>
     <div class="slots">${[...word].map(() => '<span></span>').join('')}</div>
     <button class="btn play">${playLabel()}</button>
-    <p class="dim morse-note">${getLang() === 'pl' ? 'Brak dźwięku? Wyłącz tryb cichy. Gwiazda też miga.' : 'No sound? Turn off silent mode. The star blinks too.'}</p>
+    <p class="dim morse-note">${getLang() === 'pl' ? 'Brak dźwięku? Podgłośnij telefon albo wyłącz tryb cichy. Gwiazda też miga.' : 'No sound? Turn the volume up or switch off silent mode. The star blinks too.'}</p>
   </div>`);
   el.append(box);
   const beacon = box.querySelector('.beacon');
@@ -305,6 +305,7 @@ function melody(el) {
     </svg>
     <div class="notes"></div>
     <button class="btn play">${getLang() === 'pl' ? '▶ Nakręć pozytywkę' : '▶ Wind the music box'}</button>
+    <p class="dim morse-note">${getLang() === 'pl' ? 'Brak dźwięku? Podgłośnij telefon albo wyłącz tryb cichy.' : 'No sound? Turn the volume up or switch off silent mode.'}</p>
   </div>`);
   el.append(box);
   const btn = box.querySelector('.play');

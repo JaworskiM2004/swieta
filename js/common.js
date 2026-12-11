@@ -81,14 +81,34 @@ export function snow({ density = 1, stars = true } = {}) {
 }
 
 // ---------- Dźwięk (WebAudio, bez plików) ----------
-let ac;
+let ac, silentLoop;
+const wake = () => { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch {} };
 export function audio() {
-  if (!ac) {
+  if (!ac || ac.state === 'closed') {
+    // 'playback' = gra też przy wyciszonym iPhonie (przełącznik/tryb cichy), jak muzyka, a nie dźwięk systemowy
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
     ac = new (window.AudioContext || window.webkitAudioContext)();
   }
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state !== 'running') wake(); // iPhone po zablokowaniu ekranu / innej aplikacji ma stan 'interrupted'
   return ac;
+}
+// Safari wznawia dźwięk tylko w reakcji na dotyk – próbujemy przy każdym. Starszy iOS bez audioSession gra
+// w trybie cichym dopiero, gdy leci element <audio> – wtedy puszczamy cichą pętlę.
+function unlockAudio() {
+  if (ac && ac.state !== 'running') wake();
+  if (!navigator.audioSession && !silentLoop && /iP(hone|ad|od)/.test(navigator.userAgent)) {
+    silentLoop = document.createElement('audio');
+    silentLoop.setAttribute('x-webkit-airplay', 'deny'); silentLoop.loop = true; silentLoop.src = silentWav();
+    const r = silentLoop.play(); if (r && r.catch) r.catch(() => (silentLoop = null));
+  }
+}
+['touchend', 'click', 'keydown'].forEach((ev) => addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+function silentWav() {
+  const n = 1600, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
 let muted = localStorage.getItem('swieta.mute') === '1';
 export const isMuted = () => muted;
