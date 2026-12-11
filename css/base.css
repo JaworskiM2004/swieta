@@ -121,3 +121,5 @@ p { margin: 0; line-height: 1.5; }
   font-size: 14px; font-weight: 600; animation: rise .35s both;
   max-width: calc(100% - 36px); text-align: center;
 }
+
+[hidden] { display: none !important; }

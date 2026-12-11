@@ -10,9 +10,13 @@ const SKEY = 'swieta.dd';
 let me = JSON.parse(localStorage.getItem(SKEY) || 'null'); // {code, player, name}
 let st = null; // ostatni stan z serwera
 let viewKey = '';
+let autoRev = {};
 let poll = null;
 let sent = {}; // runda → wysłane
 let revealCache = {};
+const DRAFT = 'swieta.dd.draft';
+const active = (p) => !p.away;
+const isAway = (id) => { const p = st?.players.find((x) => x.id === id); return !p || p.away; };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const imgIndex = (room) => (room.seed + room.round) % IMAGES.length;
@@ -63,9 +67,9 @@ function home() {
 function enter(s) {
   me = s; localStorage.setItem(SKEY, JSON.stringify(me));
   history.replaceState(null, '', `?k=${me.code}`);
-  sfx('unlock'); startPoll();
+  sfx('unlock'); startPoll(); keepAwake();
 }
-function leave() { localStorage.removeItem(SKEY); me = null; history.replaceState(null, '', location.pathname); home(); }
+function leave(tellServer) { if (tellServer && me) api.leave(me.code, me.player).catch(() => {}); localStorage.removeItem(SKEY); localStorage.removeItem(DRAFT); me = null; history.replaceState(null, '', location.pathname); home(); }
 
 // ---------------------------------------------------------------- Odpytywanie
 function startPoll() { stopPoll(); tick(); poll = setInterval(tick, 1200); }
@@ -73,7 +77,7 @@ function stopPoll() { clearInterval(poll); poll = null; }
 let failCount = 0;
 async function tick() {
   try {
-    const s = await api.state(me.code);
+    const s = await api.state(me.code, me.player);
     failCount = 0;
     if (!s.room) { toast(L('Pokój wygasł', 'The room has expired')); return leave(); }
     if (!s.players.some((p) => p.id === me.player)) { toast(L('Nie ma Cię już w tym pokoju', 'You are no longer in this room')); return leave(); }
@@ -103,12 +107,18 @@ function draw() {
     else app.append(revealView(r, isHost || isDescriber));
   }
   // drobne aktualizacje bez przebudowy
-  const drawers = st.players.filter((p) => p.id !== r.describer);
+  const drawers = st.players.filter((p) => p.id !== r.describer && (active(p) || st.done.includes(p.id)));
   app.querySelectorAll('.cnt').forEach((e) => (e.textContent = `${st.done.length}/${drawers.length}`));
+  const lead = isHost || isAway(r.host);
+  app.querySelectorAll('.lead-only').forEach((e) => (e.hidden = !(lead || isAway(r.describer))));
+  app.querySelectorAll('.lead-start').forEach((e) => (e.hidden = !lead));
+  app.querySelectorAll('.lead-wait').forEach((e) => (e.hidden = lead));
+  // opisujący zniknął, a wszyscy już narysowali → pokaż rysunki automatycznie
+  if (r.phase === 'draw' && isAway(r.describer) && drawers.length && st.done.length >= drawers.length && !autoRev[r.round]) { autoRev[r.round] = 1; api.reveal(me.code, r.round).catch(() => {}); }
   const pl = app.querySelector('.players');
-  if (pl) pl.innerHTML = st.players.map((p) => `<span class="chip ${p.id === r.host ? 'host' : ''}">${p.id === r.host ? icon('star', 13) : ''}${esc(p.name)}</span>`).join('');
+  if (pl) pl.innerHTML = st.players.map((p) => `<span class="chip ${p.id === r.host ? 'host' : ''} ${p.away ? 'away' : ''}">${p.id === r.host ? icon('star', 13) : ''}${esc(p.name)}</span>`).join('');
   const startBtn = app.querySelector('#start');
-  if (startBtn) startBtn.disabled = st.players.length < 2;
+  if (startBtn && !startBtn.dataset.busy) startBtn.disabled = st.players.filter(active).length < 2;
   if (role === 'desc' && drawers.length && st.done.length === drawers.length && !app.querySelector('.all-in')) {
     app.querySelector('#show')?.classList.add('pulse', 'all-in'); sfx('hint');
   }
@@ -125,14 +135,14 @@ function lobby(isHost) {
       <p class="muted" style="font-size:14px; max-width:320px">${st.room.mode === 'fixed' ? L('Tryb „cała sala”: prowadzący opisuje, wszyscy inni rysują.', '"Whole room" mode: the host describes, everyone else draws.') : L('Tryb drużynowy: opisujecie po kolei, każdy po razie.', 'Team mode: you take turns describing, one each.')}</p>
       <div class="players"></div>
     </div>
-    ${isHost ? `<button class="btn wide" id="start">${L('Zaczynamy', 'Start')} ✦</button>` : `<p class="dim" style="text-align:center">${L('Czekamy, aż założyciel pokoju zacznie…', 'Waiting for the room creator to start…')}</p>`}
+    <button class="btn wide lead-start" id="start" hidden>${L('Zaczynamy', 'Start')} ✦</button><p class="dim lead-wait" style="text-align:center">${L('Czekamy, aż założyciel pokoju zacznie…', 'Waiting for the room creator to start…')}</p>
   </div>`);
   el.querySelector('.iconbtn').onclick = menu;
   el.querySelector('#share').onclick = async () => {
     try { if (navigator.share) await navigator.share({ title: 'Describe & Draw', url: link }); else { await navigator.clipboard.writeText(link); toast(L('Skopiowano link', 'Link copied')); } } catch {}
   };
   const sb = el.querySelector('#start');
-  if (sb) sb.onclick = async () => { sb.disabled = true; sfx('unlock'); await api.nextRound(me.code, st.room.round).catch(() => {}); tick(); };
+  if (sb) sb.onclick = async () => { sb.disabled = true; sb.dataset.busy = 1; sfx('unlock'); await api.nextRound(me.code, st.room.round).catch(() => {}); tick(); };
   return el;
 }
 
@@ -161,11 +171,14 @@ function drawer(r) {
   const cv = el.querySelector('canvas');
   const ctx = cv.getContext('2d');
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a2522'; ctx.lineWidth = 9;
-  let pts = null, strokes = 0;
+  let pts = null, strokes = 0, pid = null;
+  const draftKey = `${me.code}:${r.round}`;
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.k === draftKey) { const im = new Image(); im.onload = () => ctx.drawImage(im, 0, 0, 600, 600); im.src = d.png; strokes = d.n || 1; } } catch {}
+  const saveDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ k: draftKey, png: cv.toDataURL('image/png'), n: strokes })); } catch {} };
   const pos = (e) => { const b = cv.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * 600, ((e.clientY - b.top) / b.height) * 600]; };
-  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts = [pos(e)]; const [x, y] = pts[0]; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.28); ctx.fillStyle = '#2a2522'; ctx.fill(); strokes++; });
+  cv.addEventListener('pointerdown', (e) => { if (pid !== null) return; pid = e.pointerId; cv.setPointerCapture(e.pointerId); pts = [pos(e)]; const [x, y] = pts[0]; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 6.28); ctx.fillStyle = '#2a2522'; ctx.fill(); strokes++; });
   cv.addEventListener('pointermove', (e) => {
-    if (!pts) return;
+    if (!pts || e.pointerId !== pid) return;
     for (const ev of e.getCoalescedEvents?.() || [e]) {
       pts.push(pos(ev));
       const n = pts.length;
@@ -177,7 +190,7 @@ function drawer(r) {
       ctx.stroke();
     }
   });
-  const end = () => { pts = null; };
+  const end = (e) => { if (e.pointerId !== pid) return; pts = null; pid = null; saveDraft(); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   let arm = false;
   el.querySelector('#send').onclick = async (e) => {
@@ -187,7 +200,7 @@ function drawer(r) {
     const o = out.getContext('2d'); o.fillStyle = '#fbf7f0'; o.fillRect(0, 0, 420, 420); o.drawImage(cv, 0, 0, 420, 420);
     try {
       await api.submit(me.code, r.round, me.player, out.toDataURL('image/png'));
-      sent[r.round] = true; sfx('ok'); vibrate(30); tick();
+      sent[r.round] = true; localStorage.removeItem(DRAFT); sfx('ok'); vibrate(30); tick();
     } catch (err) {
       toast(/wrong round/.test(err.message) ? L('Runda już się skończyła', 'The round is already over') : L('Nie wysłano, spróbuj jeszcze raz', 'Not sent, try again'));
       e.target.disabled = false;
@@ -204,8 +217,11 @@ function waiting(r) {
       <h2>${L('Wysłane!', 'Sent!')}</h2>
       <p class="muted">${L('Czekamy na resztę', 'Waiting for the others')}: <b class="cnt"></b></p>
     </div>
+    <button class="btn ghost wide lead-only" id="force" hidden>${L('Pokaż rysunki teraz', 'Show the drawings now')}</button>
   </div>`);
   el.querySelector('.iconbtn').onclick = menu;
+  let armF = false;
+  el.querySelector('#force').onclick = async (e) => { if (!armF) { armF = true; e.target.textContent = L('Nie wszyscy skończyli – na pewno?', 'Not everyone is done – sure?'); return; } e.target.disabled = true; await api.reveal(me.code, r.round).catch(() => {}); tick(); };
   return el;
 }
 
@@ -217,12 +233,14 @@ function revealView(r, canNext) {
       <figure class="orig pop"><div class="paper">${imageSvg(imgIndex(r))}</div><figcaption>${L('Oryginał', 'Original')} · ${L('opisywał(a)', 'described by')} ${esc(nameOf(r.describer))}</figcaption></figure>
       <div class="grid2"><p class="dim">${L('Ładuję rysunki…', 'Loading drawings…')}</p></div>
     </div>
-    ${canNext ? `<button class="btn wide" id="next">${L('Następna runda', 'Next round')} →</button>` : `<p class="dim" style="text-align:center; font-size:13px">${L('Za chwilę następna runda…', 'Next round coming up…')}</p>`}
+    <button class="btn wide ${canNext ? '' : 'lead-start'}" id="next" ${canNext ? '' : 'hidden'}>${L('Następna runda', 'Next round')} →</button>${canNext ? '' : `<p class="dim lead-wait" style="text-align:center; font-size:13px">${L('Za chwilę następna runda…', 'Next round coming up…')}</p>`}
   </div>`);
   el.querySelector('.iconbtn').onclick = menu;
   sfx('win');
   const grid = el.querySelector('.grid2');
   const show = (list) => {
+    if (!list.length) { grid.innerHTML = `<p class="dim">${L('Nikt nic nie wysłał.', 'Nobody sent anything.')}</p>`; return; }
+    list = list.filter((d) => /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.png));
     if (!list.length) { grid.innerHTML = `<p class="dim">${L('Nikt nic nie wysłał.', 'Nobody sent anything.')}</p>`; return; }
     grid.innerHTML = list.map((d, i) => `<figure class="pop" style="animation-delay:${0.15 + i * 0.12}s"><img src="${d.png}" alt=""><figcaption>${esc(nameOf(d.player))}</figcaption></figure>`).join('');
   };
@@ -245,10 +263,18 @@ function menu() {
   m.querySelector('.ls').append(langSwitch());
   m.onclick = (e) => { if (e.target === m) m.remove(); };
   m.querySelector('.close').onclick = () => m.remove();
-  m.querySelector('#leave').onclick = () => { m.remove(); leave(); };
+  let armL = false;
+  m.querySelector('#leave').onclick = (e) => { if (!armL) { armL = true; e.target.textContent = L('Na pewno wyjść?', 'Leave for sure?'); return; } m.remove(); leave(true); };
   document.body.append(m);
 }
-onLang(() => { if (me && st) { if (app.querySelector('.paper.draw')) return; viewKey = ''; draw(); } else if (!me) home(); });
+onLang(() => { if (me && st) { viewKey = ''; draw(); } else if (!me) home(); });
 
 snow({ density: 0.5 });
+const kParam = (new URLSearchParams(location.search).get('k') || '').toUpperCase();
+if (me && kParam && kParam !== me.code) { me = null; localStorage.removeItem(SKEY); }
 if (me) startPoll(); else home();
+// telefon wrócił z uśpienia / innej karty → od razu odśwież
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { tick(); keepAwake(); } });
+// ekran nie gaśnie w trakcie gry
+let wake = null;
+async function keepAwake() { try { if (me && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => (wake = null)); } } catch {} }

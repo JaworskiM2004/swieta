@@ -14,7 +14,8 @@ export const joinRoom = (code, name) => rpc('dd_join', { p_code: code.toUpperCas
 export const nextRound = (code, round) => rpc('dd_next', { p_code: code, p_round: round });
 export const reveal = (code, round) => rpc('dd_reveal', { p_code: code, p_round: round });
 export const submit = (code, round, player, png) => rpc('dd_draw', { p_code: code, p_round: round, p_player: player, p_png: png });
-export const state = (code) => rpc('dd_state', { p_code: code });
+export const state = (code, player) => rpc('dd_state', { p_code: code, p_player: player || null });
+export const leave = (code, player) => rpc('dd_leave', { p_code: code, p_player: player });
 export async function drawings(code, round) {
   const r = await fetch(`${URL}/rest/v1/dd_drawings?room=eq.${encodeURIComponent(code)}&round=eq.${round}&select=player,png`, { headers: H });
   if (!r.ok) throw new Error(r.statusText);

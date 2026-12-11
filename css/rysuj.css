@@ -35,3 +35,4 @@ a.chip { text-decoration: none; }
 .grid2 img { width: 100%; aspect-ratio: 1; border-radius: 16px; background: #fbf7f0; display: block; }
 .grid2 p { grid-column: 1 / -1; text-align: center; }
 .app > .col.grow { gap: 14px; }
+.players .chip.away { opacity: .4; }

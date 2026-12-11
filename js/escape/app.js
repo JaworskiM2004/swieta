@@ -42,7 +42,7 @@ function introScreen() {
     </div>
     <p class="story rise" style="animation-delay:.1s">${t(STORY.intro)}</p>
     <div class="col rise" style="animation-delay:.3s">
-      <input class="field" id="team" maxlength="24" placeholder="${L('Nazwa drużyny', 'Team name')}" value="${S.team || ''}" autocomplete="off">
+      <input class="field" id="team" maxlength="24" placeholder="${L('Nazwa drużyny', 'Team name')}" value="${escapeHtml(S.team || '')}" autocomplete="off">
       <button class="btn wide" id="go">${L('Dalej', 'Next')} →</button>
     </div>
   </div>`);
@@ -138,7 +138,17 @@ function roomScreen() {
 
 // ---------------------------------------------------------------- Zagadka
 let cleanup = null;
+// Przycisk „wstecz” telefonu: zamyka otwartą zagadkę / drzwi / menu, zamiast wyrzucać z gry.
+function pushBack(el) { if (!history.state?.sheet) history.pushState({ sheet: 1 }, ''); el.dataset.back = 1; }
+addEventListener('popstate', () => {
+  const m = document.querySelector('.menu'); if (m) { m.remove(); return; }
+  const sh = [...document.querySelectorAll('.sheet:not([data-closing])')].pop();
+  if (sh && !document.querySelector('.catch,.reveal')) { sh.dataset.popped = 1; sh.querySelector('.back')?.click(); }
+});
 function closeSheet(sheet, then) {
+  if (sheet.dataset.closing) return;
+  sheet.dataset.closing = 1;
+  if (sheet.dataset.back && !sheet.dataset.popped && history.state?.sheet) history.back();
   cleanup?.(); cleanup = null;
   sheet.classList.add('out');
   setTimeout(() => { sheet.remove(); then?.(); }, 220);
@@ -158,6 +168,7 @@ function openPuzzle(id, instant) {
   </div></div>`);
   if (instant) sheet.style.animation = 'none';
   document.body.append(sheet);
+  pushBack(sheet);
   sheet.querySelector('.back').onclick = () => { sfx('tap'); closeSheet(sheet, render); };
 
   const widgetEl = sheet.querySelector('.widget');
@@ -184,7 +195,7 @@ function openPuzzle(id, instant) {
     }
     if (p.input && p.game && !S.unlocked[p.id]) {
       const lockBtn = h(`<button class="btn wide seal">${icon('cookie', 20)} ${L('Odblokuj pole odpowiedzi', 'Unlock the answer box')}</button>`);
-      lockBtn.onclick = async () => { audio(); sfx('tap'); await playCatch(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
+      lockBtn.onclick = async () => { if (lockBtn.disabled) return; lockBtn.disabled = true; audio(); sfx('tap'); await playCatch(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
       foot.append(lockBtn);
     } else if (p.input) {
       const row = h(`<form class="answer"><input class="field" inputmode="${p.input === 'number' ? 'numeric' : 'text'}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L('Odpowiedź', 'Answer')}"><button class="btn" aria-label="check">${icon('check', 22)}</button></form>`);
@@ -285,6 +296,7 @@ function openDoor() {
     <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" style="color:var(--accent)">${icon('check', 26, 'style="margin:auto"')}</button></div>
   </div></div>`);
   document.body.append(sheet);
+  pushBack(sheet);
   const vals = [...sheet.querySelectorAll('.dv')];
   const seq = sheet.querySelector('.door-seq');
   const draw = () => vals.forEach((v, i) => { v.textContent = code[i] || ''; v.classList.toggle('cur', i === code.length); });
@@ -292,19 +304,21 @@ function openDoor() {
   sheet.querySelector('.back').onclick = () => closeSheet(sheet);
   sheet.querySelector('.keypad').addEventListener('click', (e) => {
     const k = e.target.closest('button')?.dataset.k; if (!k) return;
-    if (checking) return;
+    if (checking || opened) return;
     if (k === 'del') { code = code.slice(0, -1); sfx('tick'); draw(); return; }
     if (k === 'ok') { if (code.length === 4) check(); else shakeEl(seq); return; }
     if (code.length >= 4) return;
     code += k; sfx('tick'); vibrate(8); draw();
     if (code.length === 4) check();
   });
-  let checking = false;
+  let checking = false, opened = false;
   function check() {
     if (checking) return; checking = true;
     setTimeout(() => {
       checking = false;
+      if (opened) return;
       if (code === doorCode(S.room)) {
+        opened = true;
         sfx('unlock'); vibrate([30, 50, 30, 50, 120]);
         const anim = h('<div class="door-anim"><i></i><i></i></div>');
         document.body.append(anim);
@@ -446,3 +460,7 @@ function plural(n, pl, en) {
 // ---------------------------------------------------------------- start
 snow({ density: 0.8 });
 render();
+let wake = null;
+async function keepAwake() { try { if (S.startedAt && !S.endedAt && !wake && navigator.wakeLock) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => (wake = null)); } } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+addEventListener('pointerdown', keepAwake, { passive: true });
