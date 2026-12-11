@@ -1,5 +1,5 @@
 // Interaktywne części zagadek. Każdy widżet: mount(el, puzzle, api) → funkcja sprzątająca.
-// api: { solved: bool, solve(): void, lang(): 'pl'|'en' }
+// api: { solved: bool, solve(): void, saved: zapisany postęp widżetu, keep(v): zapisz postęp na telefonie }
 import { t, sfx, audio, tone, h, shakeEl, vibrate, shuffle, getLang } from '../common.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -16,8 +16,25 @@ function frost(el, p, api) {
   const ctx = cv.getContext('2d');
   const tip = box.querySelector('.frost-tip');
   let dpr = Math.min(devicePixelRatio || 1, 2);
+  // Przetarte miejsca: kreski o współrzędnych 0–1000 względem szyby, zapisywane na telefonie.
+  const strokes = Array.isArray(api.saved) ? api.saved : [];
+  const W = 34; // grubość palca w px
+  function line(pts) {
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = W * dpr;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = (pts[i] / 1000) * cv.width, y = (pts[i + 1] / 1000) * cv.height;
+      if (i === 0) { ctx.moveTo(x, y); ctx.lineTo(x + 0.01, y); } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  let sized = '';
   function paint() {
     const r = box.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    sized = `${Math.round(r.width)}x${Math.round(r.height)}`;
     cv.width = r.width * dpr; cv.height = r.height * dpr;
     const g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
     g.addColorStop(0, '#dfe9f2'); g.addColorStop(0.5, '#c4d3e2'); g.addColorStop(1, '#e8eef4');
@@ -36,28 +53,30 @@ function frost(el, p, api) {
       ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.5})`;
       ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, dpr * 1.5, dpr * 1.5);
     }
+    strokes.forEach(line);
   }
+  // Szyba zmienia rozmiar (np. przy klawiaturze) → maluj od nowa razem z przetartymi miejscami.
+  const ro = new ResizeObserver(() => { const r = box.getBoundingClientRect(); if (`${Math.round(r.width)}x${Math.round(r.height)}` !== sized) paint(); });
   if (api.solved) { cv.remove(); tip.remove(); }
-  else requestAnimationFrame(paint);
-  let down = false, last = null, rubbed = 0;
+  else { requestAnimationFrame(paint); ro.observe(box); }
+  if (strokes.length) tip.style.opacity = 0;
+  let down = false, cur = null, rubbed = 0;
   function rub(e) {
     const r = cv.getBoundingClientRect();
-    const x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr;
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.lineCap = 'round'; ctx.lineWidth = 34 * dpr;
-    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.beginPath();
-    ctx.moveTo(last ? last.x : x, last ? last.y : y);
-    ctx.lineTo(x, y); ctx.stroke();
-    last = { x, y };
+    const nx = Math.round(((e.clientX - r.left) / r.width) * 1000), ny = Math.round(((e.clientY - r.top) / r.height) * 1000);
+    const n = cur.length;
+    if (n && Math.abs(nx - cur[n - 2]) * r.width < 4000 && Math.abs(ny - cur[n - 1]) * r.height < 4000) return; // < 4 px od poprzedniego punktu
+    cur.push(nx, ny);
+    line(cur.length > 2 ? cur.slice(-4) : cur);
     if (++rubbed === 6) tip.style.opacity = 0;
     if (rubbed % 12 === 0) { tone(2400 + Math.random() * 800, 0, 0.03, { gain: 0.015, type: 'triangle' }); }
   }
-  cv.addEventListener('pointerdown', (e) => { down = true; last = null; cv.setPointerCapture(e.pointerId); rub(e); });
+  const end = () => { if (!down) return; down = false; if (cur?.length) { strokes.push(cur); api.keep?.(strokes); } cur = null; };
+  cv.addEventListener('pointerdown', (e) => { down = true; cur = []; cv.setPointerCapture(e.pointerId); rub(e); });
   cv.addEventListener('pointermove', (e) => down && rub(e));
-  cv.addEventListener('pointerup', () => { down = false; last = null; });
-  cv.addEventListener('pointercancel', () => { down = false; last = null; });
-  return () => {};
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+  return () => { end(); ro.disconnect(); };
 }
 
 // ---------------------------------------------------------------- Piernikowa waga
@@ -163,15 +182,18 @@ function planets(el, p, api) {
       sfx('tap'); vibrate(15);
       b.classList.add('used');
       place(i, true);
-      next++;
+      next++; api.keep?.(next);
       if (next === PLANETS.length) setTimeout(() => api.solve(), 500);
     } else {
       sfx('wrong'); shakeEl(wrap);
-      next = 0; placed.innerHTML = '';
+      next = 0; api.keep?.(0); placed.innerHTML = '';
       btns.forEach(([, bb]) => bb.classList.remove('used'));
     }
   }
-  if (api.solved) { PLANETS.forEach((_, i) => place(i, false)); btns.forEach(([, b]) => b.classList.add('used')); }
+  if (api.solved) next = PLANETS.length;
+  else if (Number.isInteger(api.saved)) next = Math.max(0, Math.min(PLANETS.length - 1, api.saved));
+  for (let i = 0; i < next; i++) place(i, false);
+  btns.forEach(([i, b]) => b.classList.toggle('used', i < next));
   return () => {};
 }
 
@@ -216,7 +238,7 @@ function morse(el, p) {
 
 // ---------------------------------------------------------------- Astrolabium (szyfr Cezara)
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-function cipher(el, p) {
+function cipher(el, p, api) {
   const S = 300, C = S / 2, step = 360 / 26;
   const ring = (r, cls, size) => [...ABC].map((ch, i) => {
     const a = (i * step - 90) * Math.PI / 180;
@@ -246,7 +268,7 @@ function cipher(el, p) {
   el.append(box);
   const inner = box.querySelector('.inner');
   const svg = box.querySelector('svg');
-  let rot = 0, dragging = false, startA = 0, startRot = 0, lastStep = 0;
+  let rot = Number.isFinite(api.saved) ? api.saved : 0, dragging = false, startA = 0, startRot = 0, lastStep = Math.round(rot / step);
   const angleAt = (e) => { const r = svg.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
   const apply = (anim) => { inner.style.transition = anim ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : 'none'; inner.style.transform = `rotate(${rot}deg)`; };
   svg.addEventListener('pointerdown', (e) => { dragging = true; svg.setPointerCapture(e.pointerId); startA = angleAt(e); startRot = rot; });
@@ -256,8 +278,9 @@ function cipher(el, p) {
     rot = startRot + d; startA = angleAt(e); startRot = rot; apply(false);
     const s = Math.round(rot / step); if (s !== lastStep) { lastStep = s; sfx('tick'); vibrate(5); }
   });
-  const end = () => { if (!dragging) return; dragging = false; rot = Math.round(rot / step) * step; apply(true); };
+  const end = () => { if (!dragging) return; dragging = false; rot = Math.round(rot / step) * step; apply(true); api.keep?.(rot); };
   svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  if (rot) apply(false);
   return () => {};
 }
 
@@ -339,23 +362,25 @@ function harness(el, p, api) {
   box.querySelector('.herd').addEventListener('click', (e) => {
     const d = e.target.closest('.deer'); if (!d || api.solved || lane.includes(d.dataset.c)) return;
     const i = lane.indexOf(null); if (i < 0) return;
-    lane[i] = d.dataset.c; sfx('tap'); draw();
+    lane[i] = d.dataset.c; sfx('tap'); draw(); api.keep?.(lane);
     if (!lane.includes(null)) {
       if (lane.join() === p.order.join()) setTimeout(() => api.solve(), 350);
-      else setTimeout(() => { sfx('wrong'); shakeEl(box.querySelector('.lane')); lane = [null, null, null, null]; draw(); }, 350);
+      else setTimeout(() => { sfx('wrong'); shakeEl(box.querySelector('.lane')); lane = [null, null, null, null]; draw(); api.keep?.(lane); }, 350);
     }
   });
   box.querySelector('.lane').addEventListener('click', (e) => {
     const s = e.target.closest('.slot'); if (!s || api.solved) return;
-    lane[+s.dataset.i] = null; draw();
+    lane[+s.dataset.i] = null; draw(); api.keep?.(lane);
   });
   if (api.solved) { lane = p.order.slice(); draw(); }
+  else if (Array.isArray(api.saved) && api.saved.length === 4 && api.saved.includes(null)) { lane = api.saved.map((c) => (c in SCARF ? c : null)); draw(); }
   return () => {};
 }
 
 // ---------------------------------------------------------------- Światła
 function lights(el, p, api) {
-  let st = api.solved ? Array(9).fill(1) : p.start.slice();
+  const ok = Array.isArray(api.saved) && api.saved.length === 9 && !api.saved.every(Boolean);
+  let st = api.solved ? Array(9).fill(1) : ok ? api.saved.slice() : p.start.slice();
   const box = h(`<div class="lights">
     <div class="grid9">${st.map((_, i) => `<button class="bulb" data-i="${i}"><i></i></button>`).join('')}</div>
     <button class="btn ghost small reset">${getLang() === 'pl' ? 'Od nowa' : 'Reset'}</button>
@@ -366,12 +391,12 @@ function lights(el, p, api) {
   const nb = (i) => { const r = (i / 3) | 0, c = i % 3, o = [i]; if (r > 0) o.push(i - 3); if (r < 2) o.push(i + 3); if (c > 0) o.push(i - 1); if (c < 2) o.push(i + 1); return o; };
   box.querySelector('.grid9').addEventListener('click', (e) => {
     const b = e.target.closest('.bulb'); if (!b || api.solved) return;
-    nb(+b.dataset.i).forEach((j) => (st[j] ^= 1));
+    nb(+b.dataset.i).forEach((j) => (st[j] ^= 1)); api.keep?.(st);
     tone(500 + st.reduce((a, x) => a + x, 0) * 80, 0, 0.08, { gain: 0.06, type: 'triangle' }); vibrate(10);
     draw();
     if (st.every(Boolean)) { box.classList.add('win'); setTimeout(() => api.solve(), 700); }
   });
-  box.querySelector('.reset').onclick = () => { if (api.solved) return; st = p.start.slice(); draw(); sfx('tick'); };
+  box.querySelector('.reset').onclick = () => { if (api.solved) return; st = p.start.slice(); api.keep?.(st); draw(); sfx('tick'); };
   draw();
   return () => {};
 }

@@ -1,5 +1,5 @@
 // Escape room „Dwóch Mikołajów” – ekrany, stan gry, zegar.
-import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, sha, fmtTime, isMuted, setMuted } from '../common.js';
+import { t, getLang, setLang, onLang, langSwitch, snow, sfx, audio, $, h, toast, shakeEl, vibrate, norm, sha, fmtTime, isMuted, setMuted, closeKeyboard } from '../common.js';
 import { icon } from '../icons.js';
 import { STORY, ROOMS, PUZZLES, PENALTY, byId, roomPuzzles, doorCode } from './data.js';
 import { WIDGETS } from './widgets.js';
@@ -10,11 +10,12 @@ const app = $('#app');
 const L = (pl, en) => (getLang() === 'pl' ? pl : en);
 
 // ---------------------------------------------------------------- Stan
-const fresh = () => ({ team: '', startedAt: 0, endedAt: 0, room: 0, intro: {}, solved: {}, hints: {}, skips: {}, unlocked: {} });
+// w = stan widżetów (przetarta szyba, ułożone planety…), typed = wpisane, niewysłane odpowiedzi, doorWrong = błędne kody drzwi
+const fresh = () => ({ team: '', startedAt: 0, endedAt: 0, room: 0, intro: {}, solved: {}, hints: {}, skips: {}, unlocked: {}, w: {}, typed: {}, doorWrong: 0 });
 let S = load();
 function load() { try { return { ...fresh(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return fresh(); } }
 function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
-const penalty = () => Object.keys(S.hints).length * PENALTY.hint + Object.keys(S.skips).length * PENALTY.skip;
+const penalty = () => Object.keys(S.hints).length * PENALTY.hint + Object.keys(S.skips).length * PENALTY.skip + (S.doorWrong || 0) * PENALTY.door;
 const elapsed = () => ((S.endedAt || Date.now()) - S.startedAt);
 const total = () => elapsed() + penalty();
 
@@ -42,7 +43,7 @@ function introScreen() {
     </div>
     <p class="story rise" style="animation-delay:.1s">${t(STORY.intro)}</p>
     <div class="col rise" style="animation-delay:.3s">
-      <input class="field" id="team" maxlength="24" placeholder="${L('Nazwa drużyny', 'Team name')}" value="${escapeHtml(S.team || '')}" autocomplete="off">
+      <input class="field" id="team" maxlength="24" enterkeyhint="go" placeholder="${L('Nazwa drużyny', 'Team name')}" value="${escapeHtml(S.team || '')}" autocomplete="off">
       <button class="btn wide" id="go">${L('Dalej', 'Next')} →</button>
     </div>
   </div>`);
@@ -174,7 +175,8 @@ function openPuzzle(id, instant) {
   const widgetEl = sheet.querySelector('.widget');
   const extra = sheet.querySelector('.extra');
   const foot = sheet.querySelector('.foot');
-  const api = { solved: solved(), solve: () => win() };
+  // saved / keep(): postęp w widżecie zapisany na telefonie – po wyjściu i powrocie nic nie trzeba robić od nowa
+  const api = { solved: solved(), solve: () => win(), saved: S.w[p.id], keep: (v) => { S.w[p.id] = v; save(); } };
   cleanup = WIDGETS[p.type] ? WIDGETS[p.type](widgetEl, p, api) : null;
 
   function drawExtra() {
@@ -198,15 +200,18 @@ function openPuzzle(id, instant) {
       lockBtn.onclick = async () => { if (lockBtn.disabled) return; lockBtn.disabled = true; audio(); sfx('tap'); await playCatch(p.game); S.unlocked[p.id] = 1; save(); drawFoot(); };
       foot.append(lockBtn);
     } else if (p.input) {
-      const row = h(`<form class="answer"><input class="field" inputmode="${p.input === 'number' ? 'numeric' : 'text'}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L('Odpowiedź', 'Answer')}"><button class="btn" aria-label="check">${icon('check', 22)}</button></form>`);
+      const row = h(`<form class="answer"><input class="field" enterkeyhint="go" inputmode="${p.input === 'number' ? 'numeric' : 'text'}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="${L('Odpowiedź', 'Answer')}"><button class="btn" aria-label="check">${icon('check', 22)}</button></form>`);
       const inp = row.querySelector('input');
+      inp.value = S.typed[p.id] || '';
+      inp.addEventListener('input', () => { S.typed[p.id] = inp.value; save(); });
       row.onsubmit = async (e) => {
         e.preventDefault();
         const v = norm(inp.value);
         if (!v) return shakeEl(inp);
+        closeKeyboard();
         const hsh = (await sha(v)).slice(0, 24);
-        if (p.ans.includes(hsh)) { inp.blur(); win(); }
-        else { sfx('wrong'); shakeEl(row); inp.select(); }
+        if (p.ans.includes(hsh)) { delete S.typed[p.id]; win(); }
+        else { sfx('wrong'); shakeEl(row); toast(L('To nie to – spróbujcie jeszcze raz', 'Not quite – try again')); }
       };
       foot.append(row);
     }
@@ -291,6 +296,7 @@ function openDoor() {
     <div class="body" style="justify-content:center; gap:18px">
       <p class="muted" style="text-align:center; font-size:14.5px">${L('Wpiszcie cyfry w kolejności symboli na drzwiach.', 'Enter the digits in the order of the symbols on the door.')}</p>
       <div class="door-seq">${R.door.map((id) => `<div class="ds"><span class="di">${icon(byId[id].icon, 26)}</span><span class="dv"></span></div>`).join('')}</div>
+      <p class="door-note">${L('Błędny kod', 'Wrong code')}: <b>+1:00</b>${S.doorWrong ? ` · ${L('pomyłki', 'mistakes')}: ${S.doorWrong}` : ''}</p>
       <div class="found">${ps.filter((p) => S.solved[p.id]).map((p) => `<span class="f">${icon(p.icon, 16)} <b>${p.digit}</b></span>`).join('') || `<span class="dim" style="font-size:13px">${L('Nie macie jeszcze żadnej cyfry.', 'You haven\'t found any digits yet.')}</span>`}</div>
     </div>
     <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-k="${n}">${n}</button>`).join('')}<button data-k="del">⌫</button><button data-k="0">0</button><button data-k="ok" style="color:var(--accent)">${icon('check', 26, 'style="margin:auto"')}</button></div>
@@ -299,7 +305,8 @@ function openDoor() {
   pushBack(sheet);
   const vals = [...sheet.querySelectorAll('.dv')];
   const seq = sheet.querySelector('.door-seq');
-  const draw = () => vals.forEach((v, i) => { v.textContent = code[i] || ''; v.classList.toggle('cur', i === code.length); });
+  const okBtn = sheet.querySelector('[data-k="ok"]');
+  const draw = () => { vals.forEach((v, i) => { v.textContent = code[i] || ''; v.classList.toggle('cur', i === code.length); }); okBtn.classList.toggle('ready', code.length === 4); };
   draw();
   sheet.querySelector('.back').onclick = () => closeSheet(sheet);
   sheet.querySelector('.keypad').addEventListener('click', (e) => {
@@ -309,7 +316,6 @@ function openDoor() {
     if (k === 'ok') { if (code.length === 4) check(); else shakeEl(seq); return; }
     if (code.length >= 4) return;
     code += k; sfx('tick'); vibrate(8); draw();
-    if (code.length === 4) check();
   });
   let checking = false, opened = false;
   function check() {
@@ -329,7 +335,11 @@ function openDoor() {
         }, 900);
         setTimeout(() => anim.remove(), 2000);
       } else {
-        sfx('wrong'); shakeEl(seq); code = ''; draw();
+        // każdy błędny kod: +1 min (zapisane od razu, więc wyjście z drzwi nie kasuje kary)
+        S.doorWrong = (S.doorWrong || 0) + 1; save();
+        sfx('wrong'); shakeEl(seq); flyPenalty(seq, '+1:00'); code = ''; draw();
+        const note = sheet.querySelector('.door-note');
+        if (note) note.innerHTML = `${L('Błędny kod', 'Wrong code')}: <b>+1:00</b> · ${L('pomyłki', 'mistakes')}: ${S.doorWrong}`;
       }
     }, 250);
   }
@@ -341,7 +351,7 @@ function openMenu() {
   const m = h(`<div class="menu"><div class="panel">
     <div class="mrow"><b>${L('Język', 'Language')}</b><span class="ls"></span></div>
     <div class="mrow"><b>${L('Dźwięk', 'Sound')}</b><button class="btn ghost small snd">${isMuted() ? L('wyłączony', 'off') : L('włączony', 'on')}</button></div>
-    <div class="mrow"><span class="muted" style="font-size:13px">${L('Kary', 'Penalties')}: ${Object.keys(S.hints).length}× ${L('podpowiedź', 'hint')}, ${Object.keys(S.skips).length}× ${L('pominięcie', 'skip')}</span></div>
+    <div class="mrow"><span class="muted" style="font-size:13px">${L('Kary', 'Penalties')}: ${Object.keys(S.hints).length}× ${L('podpowiedź', 'hint')}, ${Object.keys(S.skips).length}× ${L('pominięcie', 'skip')}, ${S.doorWrong || 0}× ${L('zły kod', 'wrong code')}</span></div>
     <button class="btn ghost wide reset">${L('Zacznij od nowa', 'Start over')}</button>
     <button class="btn wide close">${L('Zamknij', 'Close')}</button>
   </div></div>`);
@@ -383,7 +393,7 @@ function finale() {
         <div class="breakdown">
           <span class="chip">${L('Gra', 'Play')} ${fmtTime(elapsed())}</span>
           <span class="chip">${L('Kary', 'Penalties')} +${fmtTime(penalty())}</span>
-          <span class="chip">${plural(Object.keys(S.hints).length, ['podpowiedź', 'podpowiedzi', 'podpowiedzi'], ['hint', 'hints'])} · ${plural(Object.keys(S.skips).length, ['pominięcie', 'pominięcia', 'pominięć'], ['skip', 'skips'])}</span>
+          <span class="chip">${plural(Object.keys(S.hints).length, ['podpowiedź', 'podpowiedzi', 'podpowiedzi'], ['hint', 'hints'])} · ${plural(Object.keys(S.skips).length, ['pominięcie', 'pominięcia', 'pominięć'], ['skip', 'skips'])} · ${plural(S.doorWrong || 0, ['zły kod', 'złe kody', 'złych kodów'], ['wrong code', 'wrong codes'])}</span>
         </div>
         <p class="story">${t(STORY.finale)}</p>
       </div>

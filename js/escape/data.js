@@ -2,7 +2,7 @@
 // Odpowiedzi tekstowe są zapisane jako skróty SHA-256 (testy/hash.mjs), żeby nie dało się ich podejrzeć.
 // sol = odpowiedź pokazywana po pominięciu (base64, tylko żeby nie rzucała się w oczy).
 
-export const PENALTY = { hint: 60_000, skip: 180_000 };
+export const PENALTY = { hint: 60_000, skip: 180_000, door: 60_000 };
 
 export const STORY = {
   title: { pl: 'Dwóch Mikołajów', en: 'Two Nicholases' },
@@ -18,7 +18,7 @@ export const STORY = {
     { icon: 'pass', pl: 'Przy pozostałych zagadkach telefon może przejść do kogoś innego, a lider może sam szukać.', en: 'For all other puzzles the phone can be passed to someone else, so the leader can search too.' },
     { icon: 'cookie', pl: 'Zręcznościówka: czasem pole odpowiedzi jest zamknięte. Osoba z telefonem łapie pierniki, a reszta w tym czasie szuka.', en: 'Skill game: sometimes the answer box is locked. Whoever holds the phone catches gingerbread while the others search.' },
     { icon: 'lock', pl: 'Każda zagadka daje cyfrę. 4 cyfry otwierają drzwi do kolejnego pokoju. Kolejność cyfr wyznaczają symbole na drzwiach.', en: 'Each puzzle gives a digit. 4 digits open the door to the next room. The symbols on the door set the order.' },
-    { icon: 'hourglass', pl: 'Liczy się czas. Podpowiedź to +1 min, pominięcie zagadki +3 min. Wygrywa najszybsza drużyna.', en: 'Time counts. A hint costs +1 min, skipping a puzzle +3 min. The fastest team wins.' },
+    { icon: 'hourglass', pl: 'Liczy się czas. Podpowiedź i każdy błędny kod do drzwi to +1 min, pominięcie zagadki +3 min. Wygrywa najszybsza drużyna.', en: 'Time counts. A hint or a wrong door code costs +1 min, skipping a puzzle +3 min. The fastest team wins.' },
   ],
   finale: {
     pl: 'Renifery najedzone, mapa nieba poprawiona, światła płoną. Sanie wzbijają się nad toruńską Starówką, a Kopernik patrzy z wieży i kiwa głową: „Ziemia się kręci, sanie latają. Wszystko się zgadza”.',

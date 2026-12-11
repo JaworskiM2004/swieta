@@ -155,3 +155,29 @@ export function shuffle(a, rnd = Math.random) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+
+// ---------- Klawiatura na telefonie ----------
+// Telefon przy otwartej klawiaturze nie zmniejsza strony, tylko ją przesuwa. Dlatego:
+// --vvh / --vvtop = widoczna część ekranu (okna z zagadką się do niej dopasowują), klasa .kb = klawiatura otwarta,
+// Enter i dotknięcie poza polem zamykają klawiaturę, a po zamknięciu strona wraca na swoje miejsce.
+const vv = window.visualViewport;
+const root = document.documentElement;
+function fitViewport() {
+  if (!vv) return;
+  root.style.setProperty('--vvh', `${Math.round(vv.height)}px`);
+  root.style.setProperty('--vvtop', `${Math.round(vv.offsetTop)}px`);
+}
+if (vv) { vv.addEventListener('resize', fitViewport); vv.addEventListener('scroll', fitViewport); fitViewport(); }
+const isField = (el) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+export const closeKeyboard = () => { if (isField(document.activeElement)) document.activeElement.blur(); };
+document.addEventListener('focusin', (e) => { if (isField(e.target)) root.classList.add('kb'); });
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (isField(document.activeElement)) return;
+  root.classList.remove('kb');
+  window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0);
+  fitViewport();
+}, 80));
+document.addEventListener('pointerdown', (e) => {
+  if (isField(document.activeElement) && !e.target.closest('input, textarea, button, a, label, select')) closeKeyboard();
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && isField(e.target)) setTimeout(closeKeyboard, 0); }, true);
